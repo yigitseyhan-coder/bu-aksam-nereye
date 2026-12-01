@@ -2,6 +2,7 @@
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,4 +24,11 @@ if (ekler.length) {
   const ayar = await readFile(path.join(CIKTI, 'config.js'), 'utf8');
   await writeFile(path.join(CIKTI, 'config.js'), `${ayar}\n${ekler.join('\n')}\n`);
 }
+/* Her dosya içeriğinin izini adresinde taşır: yeni sürümde tarayıcı eski stil ya da kodu yeni sayfayla karıştırmaz. */
+let sayfa = await readFile(path.join(CIKTI, 'index.html'), 'utf8');
+for (const [tum, ozellik, dosya] of [...sayfa.matchAll(/(href|src)="([\w-]+\.(?:css|js))"/g)]) {
+  const iz = createHash('sha256').update(await readFile(path.join(CIKTI, dosya))).digest('hex').slice(0, 10);
+  sayfa = sayfa.replace(tum, `${ozellik}="${dosya}?v=${iz}"`);
+}
+await writeFile(path.join(CIKTI, 'index.html'), sayfa);
 console.log('dist/ hazır');

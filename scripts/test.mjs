@@ -316,6 +316,15 @@ test('derleme hediye listesini yalnızca dist içine yazar', async () => {
   assert.equal(ortam.BAN_CONFIG.calmaListesi.baslik, 'Sana bir liste');
   assert.ok(B.spotifyListe(ortam.BAN_CONFIG.calmaListesi.adres));
   for (const d of ['index.html', 'app.js', 'lib.js']) assert.ok(existsSync(path.join(kopya, 'dist', d)), d);
+  /* Sayfadaki her stil ve kod adresi, o dosyanın içeriğine bağlı bir sürüm izi taşır. */
+  const sayfa = await readFile(path.join(kopya, 'dist', 'index.html'), 'utf8');
+  const adresler = [...sayfa.matchAll(/(?:href|src)="([\w-]+\.(?:css|js))(\?v=[0-9a-f]{10})?"/g)];
+  assert.ok(adresler.length >= 6);
+  const { createHash } = await import('node:crypto');
+  for (const [, dosya, iz] of adresler) {
+    assert.ok(iz, dosya);
+    assert.equal(iz.slice(3), createHash('sha256').update(await readFile(path.join(kopya, 'dist', dosya))).digest('hex').slice(0, 10), dosya);
+  }
   assert.equal(await readFile(new URL('config.js', kok), 'utf8'), once);
   await rm(kopya, { recursive: true, force: true });
 });
