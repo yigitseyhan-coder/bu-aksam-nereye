@@ -43,9 +43,9 @@ Anahtar almak (ücretsiz, onaylı): etkinlik.io/yayinci-agi → "API anahtarı i
 GitHub'da Settings → Secrets and variables → Actions → New repository secret ile `ETKINLIK_TOKEN` adıyla ekle,
 sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
 
-## Karşılama ve yeni mekân yazıları
+## Karşılama ve mekân yazıları
 - Ad `config.js` → `seda.ad`. Selam saate göre değişir; ruh hali seçimi o gün için o telefonda saklanır.
-- Yeni mekân yazıları Oggusto'nun sitesinde duyurduğu RSS akışından otomatik gelir (yalnızca başlık, bağlantı, tarih).
+- Mekân yazıları (rehberler dahil, yalnız yeni açılanlar değil) Oggusto'nun sitesinde duyurduğu RSS akışından otomatik gelir (yalnızca başlık, bağlantı, tarih).
   Akış son birkaç günün yazılarını içerir; İstanbul mekân yazısı olmayan günlerde yalnızca rehber bağlantıları görünür.
   Bu, her yeni açılan mekânın listesi değildir. Kapatmak için `MEKAN_HABER=kapali`.
   Yayındaki otomatik çekme henüz denenmedi; kullanım koşulları için yayıncıya sorulmadı.

@@ -199,7 +199,7 @@
 
   function kesifBolumu() {
     const haberler = (durum.veri.mekanHaberleri || []).filter((h) => B.guvenliUrl(h.url));
-    return [el('h2', {}, 'Yeni mekân keşifleri'),
+    return [el('h2', {}, 'Mekân keşifleri'),
       haberler.length ? el('ul', { class: 'liste' }, haberler.map((h) => el('li', { class: 'kart' }, el('h3', {}, dis(h.ad, h.url)),
         el('p', { class: 'alt-yazi' }, [h.kaynak, uzunGun(B.gun(h.tarih))].filter(Boolean).join(' · '))))) : null,
       el('div', { class: 'sira' }, REHBERLER.map(([ad, url]) => dis(ad, url, 'dugme'))),
