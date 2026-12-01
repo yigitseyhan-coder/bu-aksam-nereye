@@ -41,6 +41,30 @@
     mekanFiltre: ''
   };
 
+  /* ---------- renk görünümü ---------- */
+  const RENKLER = {
+    klasik: { ad: 'Klasik bordo ve altın', noktalar: ['#a10b2b', '#d69e2e', '#f5f2e6'] },
+    murdum: { ad: 'Mürdüm ve limon', noktalar: ['#9e194d', '#ffefae', '#8e7c6d'] },
+    gece: { ad: 'Gece mavisi, bordo ve hardal', noktalar: ['#1d3054', '#a10b2b', '#d69e2e'] },
+    nane: { ad: 'Nane ve bordo', noktalar: ['#a10b2b', '#9ec4b5', '#f5f2e6'] }
+  };
+  function renkUygula(secim) {
+    const ad = Object.hasOwn(RENKLER, secim) ? secim : 'klasik';
+    document.documentElement.dataset.renk = ad;
+    const cubuk = document.querySelector('meta[name="theme-color"]');
+    if (cubuk) cubuk.content = getComputedStyle(document.documentElement).getPropertyValue('--sekme').trim() || cubuk.content;
+    return ad;
+  }
+  renkUygula(depo.al('renk', null) || C.renk);
+
+  function renkAc() {
+    const secili = document.documentElement.dataset.renk;
+    pencereAc('Renk seç', el('div', { class: 'renkler' }, Object.entries(RENKLER).map(([kod, r]) =>
+      el('button', { type: 'button', class: 'renk', 'aria-pressed': String(kod === secili), onclick: () => {
+        depo.yaz('renk', renkUygula(kod)); pencere.close();
+      } }, el('span', { class: 'noktalar', 'aria-hidden': 'true' }, r.noktalar.map((n) => el('span', { style: 'background:' + n }))), r.ad))));
+  }
+
   /* ---------- veri ---------- */
   async function json(yol) {
     const r = await fetch(yol, { cache: 'no-store' });
@@ -524,10 +548,11 @@
       const g = await google_();
       const [{ Map: Harita }, { AdvancedMarkerElement, PinElement }] = await Promise.all(['maps', 'marker'].map((k) => g.maps.importLibrary(k)));
       const tuval = el('div', { class: 'harita' });
-      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, 'Altın: gittik. Beyaz: gideceğiz.'));
+      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, 'Renkli iğne: gittik. Beyaz: gideceğiz.'));
       const harita = new Harita(tuval, { center: { lat: 41.015, lng: 29.0 }, zoom: 11, mapId: C.haritaId || 'DEMO_MAP_ID' });
+      const renk = (ad) => getComputedStyle(document.documentElement).getPropertyValue(ad).trim();
       for (const m of liste) {
-        const igne = new PinElement({ background: m.gittik ? '#d69e2e' : '#ffffff', borderColor: '#5a0a1e', glyphColor: '#5a0a1e' });
+        const igne = new PinElement({ background: m.gittik ? renk('--cerceve') : '#ffffff', borderColor: renk('--sekme'), glyphColor: renk('--sekme') });
         const im = new AdvancedMarkerElement({ map: harita, position: { lat: m.lat, lng: m.lng }, title: m.ad, content: igne.element, gmpClickable: true });
         im.addListener('click', () => mekanFormu(m));
       }
@@ -675,6 +700,7 @@
   document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { durum.sekme = b.dataset.sekme; ciz(); }));
   $('not-ac').addEventListener('click', notGoster);
   $('tercih-ac').addEventListener('click', tercihAc);
+  $('renk-ac').addEventListener('click', renkAc);
 
   yukle().then(() => {
     $('tarih').textContent = uzunGun(B.gun(Date.now()));

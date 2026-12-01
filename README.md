@@ -50,6 +50,10 @@ sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
   Bu, her yeni açılan mekânın listesi değildir. Kapatmak için `MEKAN_HABER=kapali`.
   Yayındaki otomatik çekme henüz denenmedi; kullanım koşulları için yayıncıya sorulmadı.
 
+## Renk görünümleri
+Üstteki **Renk** düğmesi: Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
+Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `renk`. Ana ekran simgesi her görünümde klasik bordodur.
+
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
 içindeki `"gittik": true` yerler puanlanır. Mekâna yakınlık yalnızca yer bilgisi varsa hesaplanır.

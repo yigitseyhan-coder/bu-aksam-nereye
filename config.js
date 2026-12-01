@@ -9,6 +9,8 @@ window.BAN_CONFIG = {
   /* "Sana göre" bölümünün başlangıç ayarı. Uygulamadaki "Tercihlerim" ile de değiştirilebilir.
      turler: Konser, Sahne, Stand-up, Film, Sergi, Festival, Spor */
   seda: { ad: 'Seda', turler: [], ilceler: [], kelimeler: [] },
+  /* Açılış rengi: klasik, murdum, gece, nane. Telefonda "Renk" düğmesiyle yapılan seçim bunun önüne geçer. */
+  renk: 'klasik',
   googleMapsKey: '',
   haritaId: 'DEMO_MAP_ID'
 };
