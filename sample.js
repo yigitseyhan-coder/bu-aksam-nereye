@@ -9,7 +9,9 @@
     const galeri = m('Örnek Galeri', 'Cihangir', 'Beyoğlu', 41.0321, 28.9764);
     const kulup = m('Örnek Kulüp', 'Akaretler', 'Beşiktaş', 41.0429, 29.0058);
     const acik = m('Örnek Açık Alan', 'Caddebostan', 'Kadıköy', 40.9667, 29.0631);
+    const arena = m('Örnek Arena', 'Maslak', 'Sarıyer', 41.1086, 29.0203);
     const satirlar = [
+      [0, '21:00', 'Örnek arena konseri', 'Konser', arena, false],
       [0, '18:30', 'Örnek fotoğraf sergisi', 'Sergi', galeri, true, 12],
       [0, '20:00', 'Örnek caz akşamı', 'Konser', sahne, false],
       [0, '20:30', 'Örnek iki kişilik oyun', 'Sahne', salon, false],

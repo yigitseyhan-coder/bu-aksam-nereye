@@ -43,7 +43,7 @@ button { cursor: pointer; }
 .cip { flex: none; border: 1px solid var(--cizgi); background: var(--yuzey); border-radius: 999px; padding: 5px 13px; font-size: .92rem; }
 .cip[aria-pressed="true"] { background: var(--su); border-color: var(--su); color: var(--yuzey); font-weight: 700; }
 input[type="search"], input[type="text"], input[type="url"], select, textarea { width: 100%; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; padding: 8px 10px; }
-.sira select { width: auto; }
+.sira select { width: auto; max-width: 100%; }
 .sira input[type="search"] { flex: 1 1 260px; }
 .liste { list-style: none; margin: 8px 0 0; padding: 0; }
 .satir { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 10px; align-items: start; border-bottom: 1px solid var(--cizgi); padding: 12px 0; }

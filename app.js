@@ -37,7 +37,7 @@
     zevk: depo.al('zevk', {}),
     gidilen: depo.al('gidilen', []),
     tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
-    filtre: Object.assign({ kategori: '', yaka: '', ilce: '', aksam: false, ucretsiz: false, favori: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
+    filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', aksam: false, ucretsiz: false, favori: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
     mekanFiltre: ''
   };
 
@@ -108,7 +108,8 @@
     const f = durum.filtre;
     if (f.kategori && e.kategori !== f.kategori) return false;
     if (f.yaka && B.yaka(e.mekan?.lat, e.mekan?.lng) !== f.yaka) return false;
-    if (f.ilce && e.mekan?.ilce !== f.ilce) return false;
+    if (f.ilce && B.sade(e.mekan?.ilce) !== B.sade(f.ilce)) return false;
+    if (f.mekan && e.mekan?.ad !== f.mekan) return false;
     if (f.aksam && !(e.saatVar && B.saat(e.baslangic) >= '18:00')) return false;
     if (f.ucretsiz && e.ucretsiz !== true) return false;
     if (f.favori && !durum.favori.has(e.id)) return false;
@@ -257,8 +258,15 @@
 
   function etkinlikGorunumu() {
     const f = durum.filtre;
-    const ilceler = [...new Set(durum.veri.etkinlikler.map((e) => e.mekan?.ilce).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const sirala = (liste) => [...new Set(liste.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    /* Kaynakta ilçe bilgisi varsa 39 ilçenin hepsi seçilebilir. */
+    const ilceVar = durum.veri.etkinlikler.some((e) => e.mekan?.ilce);
+    const ilceler = ilceVar ? sirala([...ILCELER, ...durum.veri.etkinlikler.map((e) => e.mekan?.ilce)
+      .filter((x) => x && !ILCELER.some((i) => B.sade(i) === B.sade(x)))]) : [];
     if (f.ilce && !ilceler.includes(f.ilce)) f.ilce = '';
+    const sahneler = sirala(durum.veri.etkinlikler.filter((e) => !f.ilce || B.sade(e.mekan?.ilce) === B.sade(f.ilce))
+      .map((e) => e.mekan?.ad));
+    if (f.mekan && !sahneler.includes(f.mekan)) f.mekan = '';
     /* Kaynakta bulunmayan bilgiye ait filtre gösterilmez ve uygulanmaz. */
     const yakaVar = durum.veri.etkinlikler.some((e) => B.yaka(e.mekan?.lat, e.mekan?.lng));
     const ucretVar = durum.veri.etkinlikler.some((e) => e.ucretsiz === true);
@@ -278,6 +286,7 @@
       el('div', { class: 'sira' }, [
         yakaVar && secim('yaka', 'İki yaka', f.yaka, ['Anadolu', 'Avrupa']),
         ilceler.length > 0 && secim('ilce', 'Tüm ilçeler', f.ilce, ilceler),
+        sahneler.length > 0 && secim('mekan', 'Tüm sahne ve arenalar', f.mekan, sahneler),
         cip('18:00 sonrası', f.aksam, () => filtreDegis('aksam', !f.aksam)),
         ucretVar && cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz)),
         cip('♥ Kaydettiklerim', f.favori, () => filtreDegis('favori', !f.favori)),
