@@ -144,3 +144,9 @@ footer p + p { margin-top: 6px; }
 .gundem-yazilar { list-style: none; margin: 14px 0 0; padding: 0; }
 .gundem-yazilar li + li { margin-top: 8px; }
 .gundem-yazilar .alt-yazi { display: block; }
+/* sahne rehberi */
+.ilce-adi { margin-top: 18px; color: var(--su); }
+.sahne { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
+.sahne strong { display: block; font-weight: 600; }
+.sahne .alt-yazi { display: block; }
+.baglar { display: flex; gap: 12px; flex: none; font-size: .92rem; }

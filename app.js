@@ -183,6 +183,53 @@
     ['theMagger: yeni açılanlar', 'https://www.themagger.com/istanbulda-yeni-acilan-mekanlar/']];
   let oneriSirasi = 0;
 
+  /* Seçilmiş sahne ve arenalar: [ad, ilçe, tür, ilçe teyit edildi mi]. 1 Aralık 2026'da web aramasıyla bakıldı.
+     Harita bağlantısı yalnızca ad ve ilçeyle yapılan bir aramadır. */
+  const SAHNELER = [
+    ['Zorlu PSM', 'Beşiktaş', 'Konser ve sahne', true],
+    ['IF Performance Hall Beşiktaş', 'Beşiktaş', 'Canlı müzik', true],
+    ['Volkswagen Arena', 'Sarıyer', 'Arena', true],
+    ['Maximum Uniq Açıkhava', 'Sarıyer', 'Açık hava', true],
+    ['Ülker Spor ve Etkinlik Salonu', 'Ataşehir', 'Arena', true],
+    ['JJ Arena Ataşehir', 'Ataşehir', 'Arena', true],
+    ['DasDas', 'Ataşehir', 'Tiyatro ve sahne', true],
+    ['Süreyya Operası', 'Kadıköy', 'Opera ve konser', true],
+    ['Moda Sahnesi', 'Kadıköy', 'Tiyatro, sinema, konser', true],
+    ['Baba Sahne', 'Kadıköy', 'Tiyatro', true],
+    ['Tiyatro Açıkça', 'Kadıköy', 'Tiyatro', true],
+    ['Dorock XL Kadıköy', 'Kadıköy', 'Canlı müzik', true],
+    ['Bostancı Gösteri Merkezi', 'Kadıköy', 'Gösteri merkezi', false],
+    ['Babylon', 'Şişli', 'Canlı müzik', true],
+    ['KüçükÇiftlik Park', 'Şişli', 'Açık hava', true],
+    ['Cemal Reşit Rey Konser Salonu', 'Şişli', 'Konser salonu', true],
+    ['Harbiye Cemil Topuzlu Açıkhava', 'Şişli', 'Açık hava', false],
+    ['Salon İKSV', 'Beyoğlu', 'Canlı müzik ve sahne', true],
+    ['Atatürk Kültür Merkezi (AKM)', 'Beyoğlu', 'Opera, konser, sahne', false],
+    ['Jolly Joker Kartal', 'Kartal', 'Canlı müzik', true],
+    ['Beylikdüzü Atatürk Kültür ve Sanat Merkezi', 'Beylikdüzü', 'Kültür merkezi', true]
+  ];
+  let sahneIlcesi = '';
+
+  function sahneBolumu() {
+    const ilceler = [...new Set(SAHNELER.map((s) => s[1]))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const kutu = el('section', { id: 'sahneler' });
+    const ciz_ = () => {
+      const secim = el('select', { id: 'sahne-ilce', 'aria-label': 'Sahne ilçesi', onchange: (o) => { sahneIlcesi = o.target.value; ciz_(); $('sahne-ilce').focus(); } },
+        el('option', { value: '' }, 'Tüm ilçeler'), ilceler.map((x) => el('option', { value: x }, x)));
+      secim.value = sahneIlcesi;
+      kutu.replaceChildren(el('h2', {}, 'Sahneler ve arenalar'), el('div', { class: 'sira' }, secim),
+        ...ilceler.filter((i) => !sahneIlcesi || i === sahneIlcesi).flatMap((ilce) => [
+          el('h3', { class: 'ilce-adi' }, ilce),
+          el('ul', { class: 'liste' }, SAHNELER.filter((s) => s[1] === ilce).map(([ad, , tur, teyitli]) => el('li', { class: 'sahne' },
+            el('div', {}, el('strong', {}, ad), el('span', { class: 'alt-yazi' }, tur + (teyitli ? '' : ' · ilçe teyit edilmedi'))),
+            el('div', { class: 'baglar' }, dis('Harita', haritaAra(`${ad} ${ilce} İstanbul`)),
+              dis('Program', 'https://www.google.com/search?q=' + encodeURIComponent(`${ad} etkinlik programı`))))))]),
+        el('p', { class: 'alt-yazi', style: 'margin-top:10px' }, 'Seçilmiş bir listedir; İstanbul’daki her sahne burada değildir.'));
+    };
+    ciz_();
+    return kutu;
+  }
+
   function selamKutusu() {
     const ad = C.seda?.ad || '';
     const bugun = B.gun(Date.now());
@@ -693,8 +740,8 @@
         el('button', { type: 'button', class: 'cip', 'aria-pressed': String(durum.mekanFiltre === v), onclick: () => { durum.mekanFiltre = v; ciz(); } }, ad))),
       el('div', { class: 'sira' },
         dugme('Mekân ekle', () => mekanFormu(), 'ana'),
-        liste.length && dugme('Bize bir yer seç', () => { const m = liste[Math.floor(Math.random() * liste.length)]; pencereAc('Bugünkü yerimiz', mekanKarti(m)); }),
-        C.googleMapsKey && konumlu.length && dugme('Haritada gör', () => bizimHarita(konumlu, harita)),
+        liste.length > 0 && dugme('Bize bir yer seç', () => { const m = liste[Math.floor(Math.random() * liste.length)]; pencereAc('Bugünkü yerimiz', mekanKarti(m)); }),
+        C.googleMapsKey && konumlu.length > 0 && dugme('Haritada gör', () => bizimHarita(konumlu, harita)),
         dugme('Listeyi gönder', listePaylas, 'hayalet'), dugme('Liste ekle', listeAl, 'hayalet')),
       harita,
       liste.length ? liste.map((m) => mekanKarti(m)) : el('p', { class: 'bos' }, 'Henüz mekân yok. İlk ortak yerinizi “Mekân ekle” ile yazın.'),
@@ -705,6 +752,7 @@
           el('div', { class: 'sira' }, dugme('Listeden çıkar', () => {
             durum.gidilen = durum.gidilen.filter((x) => x.id !== g.id); depo.yaz('gidilen', durum.gidilen); zevkYaz(g); ciz();
           }, 'hayalet'))))] : null,
+      sahneBolumu(),
       kesifBolumu()
     ];
   }

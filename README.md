@@ -62,6 +62,10 @@ Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `ren
 - Aposto'nun kullanım koşullarında RSS'in üçüncü taraf uygulamalarda kullanımı anılmıyor; yayıncıya sorulmadı.
 - Yayındaki otomatik çekme henüz denenmedi.
 
+## Sahneler ve arenalar
+“Mekânlarımız” bölümünde ilçeye göre elle seçilmiş sahne ve arenalar bulunur (`app.js` → `SAHNELER`). Liste eksiksiz değildir
+ve kendiliğinden güncellenmez. “ilçe teyit edilmedi” yazan satırların ilçesi kontrol edilmedi.
+
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
 içindeki `"gittik": true` yerler puanlanır. Mekâna yakınlık yalnızca yer bilgisi varsa hesaplanır.
