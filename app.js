@@ -182,6 +182,11 @@
     const f = durum.filtre;
     const semtler = [...new Set(durum.veri.etkinlikler.map((e) => e.mekan?.semt).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
     if (f.semt && !semtler.includes(f.semt)) f.semt = '';
+    /* Kaynakta bulunmayan bilgiye ait filtre gösterilmez ve uygulanmaz. */
+    const yakaVar = durum.veri.etkinlikler.some((e) => B.yaka(e.mekan?.lat, e.mekan?.lng));
+    const ucretVar = durum.veri.etkinlikler.some((e) => e.ucretsiz === true);
+    if (!yakaVar) f.yaka = '';
+    if (!ucretVar) f.ucretsiz = false;
     const cip = (metin, basili, fn) => el('button', { type: 'button', class: 'cip', 'aria-pressed': String(basili), onclick: fn }, metin);
     const secim = (id, ad, deger, secenekler) => {
       const s = el('select', { id, 'aria-label': ad, onchange: (o) => filtreDegis(id, o.target.value) },
@@ -193,12 +198,12 @@
       el('div', { class: 'cipler', role: 'group', 'aria-label': 'Tür' },
         cip('Hepsi', !f.kategori, () => filtreDegis('kategori', '')),
         KATEGORILER.map((k) => cip(k, f.kategori === k, () => filtreDegis('kategori', f.kategori === k ? '' : k)))),
-      el('div', { class: 'sira' },
-        secim('yaka', 'İki yaka', f.yaka, ['Anadolu', 'Avrupa']),
-        secim('semt', 'Tüm semtler', f.semt, semtler),
-        cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz)),
+      el('div', { class: 'sira' }, [
+        yakaVar && secim('yaka', 'İki yaka', f.yaka, ['Anadolu', 'Avrupa']),
+        semtler.length > 0 && secim('semt', 'Tüm semtler', f.semt, semtler),
+        ucretVar && cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz)),
         cip('♥ Kaydettiklerim', f.favori, () => filtreDegis('favori', !f.favori)),
-        el('input', { type: 'search', id: 'ara', placeholder: 'Etkinlik ya da mekân ara', 'aria-label': 'Ara', value: f.ara, oninput: (o) => filtreDegis('ara', o.target.value) })),
+        el('input', { type: 'search', id: 'ara', placeholder: 'Etkinlik ya da mekân ara', 'aria-label': 'Ara', value: f.ara, oninput: (o) => filtreDegis('ara', o.target.value) })].filter(Boolean)),
       el('div', { class: 'sira' }, dugme('Bize bir etkinlik seç', sansli, 'ana')),
       el('div', { id: 'sonuclar' })
     ];
@@ -240,11 +245,29 @@
         dis('Takvime ekle', takvimUrl(e), 'dugme')),
       el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Kaynak: ' + (e.kaynaklar || [e.kaynak]).join(', ')),
       el('h2', {}, 'Yakınında ne yenir?'),
-      yakin.length ? yakin.map(({ m, km }) => mekanKarti(m, km)) : el('p', { class: 'alt-yazi' }, 'Listemizde bu civarda bir yer yok.'),
-      el('div', { class: 'sira' },
-        ['Restoran', 'Bar', 'Bistro'].map((t) => dis(`${t} ara`, haritaAra(`${t} yakınında ${yer}`), 'dugme')),
-        C.googleMapsKey && Number.isFinite(e.mekan?.lat) && dugme('Çevreyi burada göster', () => cevre(e.mekan, canli))),
-      canli);
+      e.mekan?.ad || e.mekan?.semt ? [
+        yakin.length ? yakin.map(({ m, km }) => mekanKarti(m, km)) : el('p', { class: 'alt-yazi' }, 'Listemizde bu civarda bir yer yok.'),
+        el('div', { class: 'sira' },
+          aramaBaglantilari(yer),
+          C.googleMapsKey && Number.isFinite(e.mekan?.lat) && dugme('Çevreyi burada göster', () => cevre(e.mekan, canli))),
+        canli
+      ] : semtSor());
+  }
+
+  const aramaBaglantilari = (yer) => ['Restoran', 'Bar', 'Bistro'].map((t) => dis(`${t} ara`, haritaAra(`${t} yakınında ${yer}`), 'dugme'));
+
+  function semtSor() {
+    const sonuc = el('div', {});
+    const goster = (deger) => {
+      const s = B.sade(deger);
+      if (!s) return sonuc.replaceChildren();
+      const bizim = mekanlar().filter((m) => B.sade(m.semt) === s);
+      sonuc.replaceChildren(...(bizim.length ? bizim.map((m) => mekanKarti(m)) : [el('p', { class: 'alt-yazi' }, 'Listemizde bu semtte bir yer yok.')]),
+        el('div', { class: 'sira' }, aramaBaglantilari(deger.trim() + ' İstanbul')));
+    };
+    return [el('p', { class: 'alt-yazi' }, 'Bu kaynakta mekân bilgisi yok. Etkinlik sayfasından semte bakıp aşağıya yaz.'),
+      el('label', { for: 'semt-sor' }, 'Semt'),
+      el('input', { type: 'text', id: 'semt-sor', placeholder: 'Örneğin Moda', oninput: (o) => goster(o.target.value) }), sonuc];
   }
 
   /* ---------- Google (yalnızca anahtar varsa). Google verisi saklanmaz. ---------- */
@@ -427,6 +450,7 @@
     const tamam = k.filter((x) => x.durum === 'tamam').map((x) => `${x.ad} (${x.adet})`);
     $('alt').replaceChildren(
       el('p', {}, durum.veri.ornek ? 'Kaynak bağlanmadı.' : `Son güncelleme: ${new Date(durum.veri.uretildi).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}. Kaynaklar: ${tamam.join(', ')}.`),
+      k.some((x) => x.ad.startsWith('Etkinlik.io') && x.durum === 'tamam') ? el('p', {}, 'Etkinlik listesi: ', dis('Etkinlik.io', 'https://etkinlik.io')) : '',
       el('p', {}, 'Liste İstanbul’daki her etkinliği kapsamaz. Ayrıca bak: ', dis('Passo', 'https://www.passo.com.tr'), ', ', dis('Biletix', 'https://www.biletix.com'), '.'),
       (durum.veri.filmler || []).length ? el('p', {}, 'Film listesi TMDB API kullanır; TMDB tarafından onaylanmış ya da sertifikalanmış değildir.') : '');
   }

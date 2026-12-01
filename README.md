@@ -5,9 +5,10 @@
 ## Hemen dene
 Bilgisayarda Node 22.9 ya da yenisi gerekir. Bu klasörde:
 
+    npm run veri
     npm run dev
 
-`http://localhost:8080` adresini aç. Anahtar yokken **örnek veri** görünür.
+`http://localhost:8080` adresini aç. `npm run veri` çalıştırılmadıysa **örnek veri** görünür.
 
 ## Kendine göre değiştir
 - `config.js`: açılış notu ve imza.
@@ -17,11 +18,21 @@ Bilgisayarda Node 22.9 ya da yenisi gerekir. Bu klasörde:
          "ye": "Burada ne yenir", "not": "", "instagram": "", "gittik": true,
          "lat": 40.98, "lng": 29.02 }]
 
-## Anahtarlar
+## Anahtarsız gerçek veri
+`npm run veri` anahtar olmadan Etkinlik.io'nun kayıtsız RSS akışından İstanbul etkinliklerini çeker.
+Yayımlanan sitede de aynı şey kendiliğinden olur. Sınırları:
+- Akışta **mekân, semt, fiyat ve bilet bağlantısı yok**. Etkinlik sayfasına bağlantı var; "ne yenir" için semti sen yazarsın.
+- Her liste en fazla 50 yaklaşan etkinlik veriyor. Tiyatro gibi kalabalık türlerde yalnızca ilk bir iki gün görünebilir.
+- Başlama saatinin akıştaki tarih alanı olduğu tek bir etkinlikte kontrol edildi.
+- RSS yayıncılara ücretsiz sunuluyor; kişisel uygulama için ayrı bir koşul yazılmamış. Emin olmak için bilgi@etkinlik.io.
+
+Kapatmak için `ETKINLIK_RSS=kapali`.
+
+## Anahtarlar (isteğe bağlı)
 | Ad | Nereden | Zorunlu mu |
 |---|---|---|
-| `TM_API_KEY` | developer.ticketmaster.com | En az bir etkinlik anahtarı gerekli |
-| `ETKINLIK_TOKEN` | etkinlik.io/api-bilgi (başvuru onayı gerekir) | Aynı |
+| `TM_API_KEY` | developer.ticketmaster.com | Hayır. Mekân ve bilet bağlantısı ekler |
+| `ETKINLIK_TOKEN` | etkinlik.io/api-bilgi (başvuru onayı gerekir) | Hayır. RSS yerine ayrıntılı veri |
 | `GOOGLE_MAPS_KEY` | Google Cloud: "Maps JavaScript API" ve "Places API (New)" | Hayır. Yoksa Google Haritalar arama bağlantıları çalışır |
 | `GOOGLE_MAP_ID` | Google Cloud, harita kimliği | Hayır |
 | `TMDB_TOKEN` | themoviedb.org (okuma erişim anahtarı) | Hayır. Vizyondaki filmler |

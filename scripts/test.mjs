@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../lib.js';
-import { calistir, tmDonustur, etkinlikDonustur } from './fetch-events.mjs';
+import { calistir, tmDonustur, etkinlikDonustur, rssAyikla } from './fetch-events.mjs';
 
 const B = globalThis.BAN;
 
@@ -83,17 +83,54 @@ test('uçtan uca (sahte API): dosya yazılır, hata halinde eskisi korunur, anah
     globalThis.fetch = async () => Response.json({ page: { totalPages: 1 }, _embedded: { events: [
       tmKayit({ dates: { start: { dateTime: `${yarin}T17:00:00Z` } } }),
       tmKayit({ id: '2', name: 'Çocuk Oyunu', dates: { start: { dateTime: `${yarin}T10:00:00Z` } } })] } });
-    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123' }, { kok }), 0);
+    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123', ETKINLIK_RSS: 'kapali' }, { kok }), 0);
     const ilk = await readFile(path.join(kok, 'data/events.json'), 'utf8');
     assert.equal(JSON.parse(ilk).etkinlikler.length, 1);
     assert.ok(!ilk.includes('GIZLI123'));
     globalThis.fetch = async () => new Response('', { status: 401 });
-    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123' }, { kok }), 1);
+    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123', ETKINLIK_RSS: 'kapali' }, { kok }), 1);
     assert.equal(await readFile(path.join(kok, 'data/events.json'), 'utf8'), ilk);
     assert.ok(kayitlar.length && !kayitlar.join(' ').includes('GIZLI123'));
     await rm(path.join(kok, 'data/events.json'));
-    assert.equal(await calistir({}, { kok }), 0);
+    assert.equal(await calistir({ ETKINLIK_RSS: 'kapali' }, { kok }), 0);
     assert.equal(existsSync(path.join(kok, 'data/events.json')), false);
+  } finally {
+    globalThis.fetch = gercek;
+    await rm(kok, { recursive: true, force: true });
+  }
+});
+
+const rssOrnek = (ek = '') => `<?xml version="1.0"?><rss><channel><title>x</title>
+<item><title>Caz &amp; Şiir</title><description><![CDATA[<category>sahte</category>]]></description>
+<pubDate>${new Date(Date.now() + 3600e3).toUTCString()}</pubDate><link>https://etkinlik.io/etkinlik/1/caz</link>
+<enclosure type="image/avif" length="1" url="https://x.test/a.avif"/><category><![CDATA[Konser]]></category></item>
+<item><title><![CDATA[Keloğlan]]></title><pubDate>${new Date(Date.now() + 3600e3).toUTCString()}</pubDate>
+<link>https://etkinlik.io/etkinlik/2/keloglan</link><category><![CDATA[Çocuk Tiyatrosu]]></category></item>${ek}</channel></rss>`;
+
+test('RSS okunur', () => {
+  const [a, b] = rssAyikla(rssOrnek('<item><title>bozuk</title></item>'));
+  assert.equal(rssAyikla(rssOrnek('<item><title>bozuk</title></item>')).length, 2);
+  assert.equal(a.ad, 'Caz & Şiir');
+  assert.equal(a.kategori, 'Konser');
+  assert.deepEqual(a.hamKategori, ['Konser']);
+  assert.equal(a.gorsel, 'https://x.test/a.avif');
+  assert.equal(B.cocukMu(b), true);
+});
+
+test('anahtarsız çalışır: RSS verisi yazılır, bir liste düşerse bildirilir', async (t) => {
+  const kok = await mkdtemp(path.join(os.tmpdir(), 'ban-'));
+  await mkdir(path.join(kok, 'data'));
+  await writeFile(path.join(kok, 'data/mekanlar.json'), '[]');
+  const gercek = globalThis.fetch;
+  for (const k of ['error', 'log', 'table']) t.mock.method(console, k, () => {});
+  try {
+    globalThis.fetch = async (u) => (String(u).endsWith('turIds=19') ? new Response('', { status: 404 }) : new Response(rssOrnek()));
+    assert.equal(await calistir({}, { kok, aralik: 0 }), 0);
+    const v = JSON.parse(await readFile(path.join(kok, 'data/events.json'), 'utf8'));
+    assert.deepEqual(v.etkinlikler.map((e) => e.ad), ['Caz & Şiir']);
+    assert.deepEqual(v.kaynaklar.filter((k) => k.ad.startsWith('Etkinlik.io') && k.durum !== 'kapali').map((k) => k.durum), ['tamam', 'hata']);
+    globalThis.fetch = async () => new Response('<html>engel</html>');
+    assert.equal(await calistir({}, { kok, aralik: 0 }), 1);
   } finally {
     globalThis.fetch = gercek;
     await rm(kok, { recursive: true, force: true });

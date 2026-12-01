@@ -10,12 +10,12 @@ const GUN_SAYISI = 8;
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Hata mesajlarında adres yazılmaz: adreslerde anahtar olabilir. */
-async function iste(url, basliklar = {}, deneme = 3) {
+async function iste(url, basliklar = {}, deneme = 3, bicim = 'json') {
   for (let i = 1; ; i++) {
     let r;
     try { r = await fetch(url, { headers: { Accept: 'application/json', ...basliklar }, signal: AbortSignal.timeout(20000) }); }
     catch { if (i >= deneme) throw new Error(`${new URL(url).host}: bağlantı kurulamadı`); await bekle(1000 * i); continue; }
-    if (r.ok) return r.json();
+    if (r.ok) return bicim === 'metin' ? r.text() : r.json();
     if ((r.status === 429 || r.status >= 500) && i < deneme) { await bekle(1500 * i); continue; }
     throw new Error(`${new URL(url).host}: HTTP ${r.status}`);
   }
@@ -103,6 +103,60 @@ async function etkinlikio(token, bas, son, tani) {
   return hepsi;
 }
 
+/* Etkinlik.io RSS: kayıt ve anahtar istemez. Her adres en fazla 50 yaklaşan etkinlik verdiği için
+   İstanbul listesi tür ve kategori bazında ayrı ayrı alınır. Mekân ve semt bilgisi akışta yoktur. */
+const RSS_ISTANBUL = 'https://etkinlik.io/rss/sorgu?sehirIds=40';
+export const RSS_SORGULARI = ['',
+  ...[19, 7, 1, 21, 14, 28, 24, 10, 5, 3, 2, 4, 12].map((i) => '&turIds=' + i),
+  ...[1423, 291, 3974, 3984, 170, 5286, 3975, 63, 300, 5471, 3964].map((i) => '&kategoriIds=' + i)];
+
+function xmlMetin(s) {
+  const t = String(s ?? '').trim();
+  const cdata = t.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
+  if (cdata) return cdata[1].trim();
+  const ad = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  return t.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (tum, k) => {
+    if (k[0] !== '#') return ad[k.toLowerCase()];
+    const n = k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1));
+    return n <= 0x10ffff ? String.fromCodePoint(n) : tum;
+  });
+}
+
+export function rssAyikla(xml) {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, blok]) => {
+    // Açıklama gövdesindeki etiketler alanlarla karışmasın.
+    const govdesiz = blok.replace(/<(description|content:encoded)>[\s\S]*?<\/\1>/g, '');
+    const alan = (a) => xmlMetin(govdesiz.match(new RegExp(`<${a}>([\\s\\S]*?)</${a}>`))?.[1]);
+    const ad = alan('title'), url = B.guvenliUrl(alan('link')), zaman = Date.parse(alan('pubDate'));
+    const kimlik = url?.match(/\/etkinlik\/(\d+)/)?.[1];
+    if (!ad || !kimlik || Number.isNaN(zaman)) return null;
+    const ham = [...govdesiz.matchAll(/<category>([\s\S]*?)<\/category>/g)].map((m) => xmlMetin(m[1]));
+    const baslangic = new Date(zaman).toISOString();
+    return {
+      id: 'eio-' + kimlik, kaynak: 'Etkinlik.io', ad, baslangic, saatVar: B.saat(baslangic) !== '23:59', bitis: null,
+      hamKategori: ham, kategori: B.kategoriBul(ham, ad),
+      mekan: { ad: null, semt: null, lat: null, lng: null }, url, biletUrl: null,
+      gorsel: B.guvenliUrl(xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])), ucretsiz: null
+    };
+  }).filter(Boolean);
+}
+
+async function etkinlikRss(bas, son, aralik) {
+  const hepsi = new Map();
+  let hata = 0;
+  for (const sorgu of RSS_SORGULARI) {
+    try {
+      const xml = await iste(RSS_ISTANBUL + sorgu, { Accept: 'application/rss+xml, application/xml' }, 3, 'metin');
+      if (!xml.includes('<rss')) throw new Error('beklenmeyen yanıt');
+      for (const e of rssAyikla(xml)) hepsi.set(e.id, e);
+    } catch (h) { hata++; console.error(`Etkinlik.io RSS ${sorgu || '(genel)'}: ${h.message}`); }
+    await bekle(aralik);
+  }
+  const liste = [...hepsi.values()].filter((e) => new Date(e.baslangic) >= bas && new Date(e.baslangic) <= son);
+  if (!liste.length) throw new Error('hiç etkinlik alınamadı');
+  return { liste, hata };
+}
+
 async function tmdb(token) {
   const j = await iste('https://api.themoviedb.org/3/movie/now_playing?language=tr-TR&region=TR&page=1', { Authorization: 'Bearer ' + token });
   if (!Array.isArray(j.results)) throw new Error('TMDB: beklenmeyen yanıt');
@@ -126,9 +180,10 @@ async function instagram(kimlik, token, mekanlar) {
   return sonuc;
 }
 
-export async function calistir(env = process.env, { tani = false, kok = KOK } = {}) {
-  if (!env.TM_API_KEY && !env.ETKINLIK_TOKEN) {
-    console.log('Etkinlik anahtarı yok: uygulama örnek veriyle çalışır.');
+export async function calistir(env = process.env, { tani = false, kok = KOK, aralik = 500 } = {}) {
+  const rssAcik = env.ETKINLIK_RSS !== 'kapali';
+  if (!env.TM_API_KEY && !env.ETKINLIK_TOKEN && !rssAcik) {
+    console.log('Etkinlik kaynağı yok: uygulama örnek veriyle çalışır.');
     return 0;
   }
   const bugun = B.gun(Date.now());
@@ -145,6 +200,18 @@ export async function calistir(env = process.env, { tani = false, kok = KOK } = 
   };
   const tm = await dene('Ticketmaster', env.TM_API_KEY, () => ticketmaster(env.TM_API_KEY, bas, son), []);
   const eio = await dene('Etkinlik.io', env.ETKINLIK_TOKEN, () => etkinlikio(env.ETKINLIK_TOKEN, bas, son, tani), []);
+  /* API anahtarıyla veri geldiyse RSS'e gerek yok. */
+  let rss = [];
+  if (rssAcik && !kaynaklar.some((k) => k.ad === 'Etkinlik.io' && k.durum === 'tamam')) {
+    try {
+      const s = await etkinlikRss(bas, son, aralik);
+      const anahtar = (e) => [B.sade(e.ad), B.gun(e.baslangic), B.saat(e.baslangic)].join('|');
+      const varOlan = new Set(tm.map(anahtar));
+      rss = s.liste.filter((e) => !varOlan.has(anahtar(e)));
+      kaynaklar.push({ ad: 'Etkinlik.io RSS', durum: 'tamam', adet: rss.length });
+      if (s.hata) kaynaklar.push({ ad: `Etkinlik.io (${s.hata} liste)`, durum: 'hata', adet: 0 });
+    } catch (h) { console.error('Etkinlik.io RSS: ' + h.message); kaynaklar.push({ ad: 'Etkinlik.io RSS', durum: 'hata', adet: 0 }); }
+  }
   if (!kaynaklar.some((k) => k.durum === 'tamam')) {
     console.error('Hiçbir etkinlik kaynağı alınamadı. Eski dosyaya dokunulmadı.');
     return 1;
@@ -156,7 +223,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK } = 
   const ig = await dene('Instagram', env.IG_USER_ID && env.IG_TOKEN, () => instagram(env.IG_USER_ID, env.IG_TOKEN, mekanlar), {});
 
   const elenen = [], kalan = [];
-  for (const e of [...tm, ...eio]) (B.cocukMu(e) ? elenen : kalan).push(e);
+  for (const e of [...tm, ...eio, ...rss]) (B.cocukMu(e) ? elenen : kalan).push(e);
   const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
 
   await mkdir(path.join(kok, 'data'), { recursive: true });
