@@ -36,6 +36,7 @@
         url: null, biletUrl: null, gorsel: null
       })),
       filmler: [],
+      mekanHaberleri: [{ ad: 'Örnek: Moda’da yeni açılan bir bistro', url: 'https://example.com/ornek', kaynak: 'Örnek', tarih: new Date().toISOString() }],
       instagram: {},
       mekanlar: [
         { id: 'ornek-m1', ornek: true, ad: 'Örnek Bistro', tur: 'Bistro', semt: 'Moda', lat: 40.9815, lng: 29.0241, ye: 'Buraya “şunu mutlaka ye” notunuz gelecek', not: '', gittik: true },

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../lib.js';
-import { calistir, tmDonustur, etkinlikDonustur, rssAyikla } from './fetch-events.mjs';
+import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla } from './fetch-events.mjs';
 
 const B = globalThis.BAN;
 
@@ -153,4 +153,15 @@ test('anahtarsız çalışır: RSS verisi yazılır, bir liste düşerse bildiri
     globalThis.fetch = gercek;
     await rm(kok, { recursive: true, force: true });
   }
+});
+
+test('selam saate göre', () => {
+  assert.deepEqual(['05:00', '11:59', '12:00', '18:00', '23:00', '02:00'].map(B.selam), ['Günaydın', 'Günaydın', 'İyi günler', 'İyi akşamlar', 'İyi geceler', 'İyi geceler']);
+});
+
+test('mekân yazıları süzülür', () => {
+  const m = (ad, yol) => `<item><title>${ad}</title><link>https://www.oggusto.com${yol}</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item>`;
+  const r = mekanHaberAyikla(m('En Romantik Adresler', '/gastronomi/istanbul/a') + m("İstanbul'da Yeni Açılan Barlar", '/lifestyle/b') +
+    m('Londra’da Yeni Açılan Mekanlar', '/seyahat/c') + m('İstanbul Etkinlik Rehberi', '/lifestyle/d') + m('Bangkok Restoranları', '/gastronomi/e'));
+  assert.deepEqual(r.map((x) => x.url.slice(-1)), ['a', 'b']);
 });

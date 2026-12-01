@@ -168,6 +168,27 @@ async function etkinlikRss(bas, son, aralik) {
   return { liste, hata };
 }
 
+/* Yeni mekân yazıları: Oggusto'nun sitesinde duyurduğu RSS akışı. Yalnızca başlık, bağlantı ve tarih alınır. */
+export function mekanHaberAyikla(xml) {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, blok]) => {
+    const govdesiz = blok.replace(/<(description|content:encoded)>[\s\S]*?<\/\1>/g, '');
+    const alan = (a) => xmlMetin(govdesiz.match(new RegExp(`<${a}>([\\s\\S]*?)</${a}>`))?.[1]);
+    const ad = alan('title'), url = B.guvenliUrl(alan('link')), zaman = Date.parse(alan('pubDate'));
+    if (!ad || !url || Number.isNaN(zaman)) return null;
+    const baslik = B.sade(ad);
+    const yer = /(^| )(mekan|restoran|meyhane|bistro|kokteyl|kahve|kafe|lezzet|bar)/.test(baslik);
+    const istanbul = new URL(url).pathname.startsWith('/gastronomi/istanbul/') || (yer && /istanbul/.test(baslik));
+    const yeni = /yeni (acilan|mekan)/.test(baslik) && !/(londra|paris|ankara|izmir|bodrum)/.test(baslik);
+    return istanbul || yeni ? { ad, url, kaynak: 'Oggusto', tarih: new Date(zaman).toISOString() } : null;
+  }).filter(Boolean).slice(0, 8);
+}
+
+async function mekanHaberleri() {
+  const xml = await iste('https://www.oggusto.com/rss/posts.xml', { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin');
+  if (!xml.includes('<rss')) throw new Error('Oggusto: beklenmeyen yanıt');
+  return mekanHaberAyikla(xml);
+}
+
 async function tmdb(token) {
   const j = await iste('https://api.themoviedb.org/3/movie/now_playing?language=tr-TR&region=TR&page=1', { Authorization: 'Bearer ' + token });
   if (!Array.isArray(j.results)) throw new Error('TMDB: beklenmeyen yanıt');
@@ -227,6 +248,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
     console.error('Hiçbir etkinlik kaynağı alınamadı. Eski dosyaya dokunulmadı.');
     return 1;
   }
+  const haberler = await dene('Oggusto', env.MEKAN_HABER !== 'kapali', mekanHaberleri, []);
   const filmler = await dene('TMDB', env.TMDB_TOKEN, () => tmdb(env.TMDB_TOKEN), []);
   let mekanlar = [];
   try { mekanlar = JSON.parse(await readFile(path.join(kok, 'data/mekanlar.json'), 'utf8')); }
@@ -238,7 +260,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
 
   await mkdir(path.join(kok, 'data'), { recursive: true });
-  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig }, null, 1));
+  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler }, null, 1));
   await writeFile(path.join(kok, 'data/elenenler.json'), JSON.stringify(elenen.map((e) => ({ ad: e.ad, kategori: e.hamKategori, kaynak: e.kaynak })), null, 1));
   const biletix = tm.filter((e) => /biletix\./i.test(e.url || '')).length;
   console.log(`${etkinlikler.length} etkinlik yazıldı, ${elenen.length} çocuk etkinliği elendi.`);

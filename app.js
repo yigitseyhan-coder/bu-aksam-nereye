@@ -151,6 +151,61 @@
       kalp);
   }
 
+  /* ---------- karşılama ve günün önerisi ---------- */
+  const RUHLAR = { 'Enerjiğim': ['Konser', 'Festival', 'Spor'], 'Sakinim': ['Sergi', 'Film'], 'Gülmek istiyorum': ['Stand-up'], 'Sahne havasındayım': ['Sahne'] };
+  /* Rehber sayfaları sabit bağlantı; içeriklerini yayıncıları günceller. */
+  const REHBERLER = [['Oggusto: en yeni mekânlar', 'https://www.oggusto.com/gastronomi/istanbul/istanbulun-en-yeni-mekanlari'],
+    ['theMagger: yeni açılanlar', 'https://www.themagger.com/istanbulda-yeni-acilan-mekanlar/']];
+  let oneriSirasi = 0;
+
+  function selamKutusu() {
+    const ad = C.seda?.ad || '';
+    const bugun = B.gun(Date.now());
+    const kayit = depo.al('ruh', null);
+    const ruh = kayit?.gun === bugun && RUHLAR[kayit.deger] ? kayit.deger : '';
+    const adaylar = (g) => {
+      const liste = gununListesiTum(g).filter((e) => !gecti(e) && (!ruh || RUHLAR[ruh].includes(e.kategori)));
+      const sayac = {};
+      for (const k of Object.values(durum.zevk)) sayac[k] = (sayac[k] || 0) + 1;
+      const yerler = gidilenYerler();
+      /* Eşit puanlılar her gün farklı sırayla gelir. */
+      const karisik = (e) => [...(g + e.id)].reduce((a, h) => (a * 31 + h.charCodeAt(0)) % 100003, 7);
+      return liste.map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac) }))
+        .sort((a, b) => b.puan - a.puan || karisik(a.e) - karisik(b.e));
+    };
+    let havuz = adaylar(bugun), yarin = false;
+    if (!havuz.length) { havuz = adaylar(B.gunEkle(bugun, 1)); yarin = true; }
+    const secilen = havuz.length ? havuz[oneriSirasi % havuz.length] : null;
+    const haber = durum.veri.mekanHaberleri?.[0];
+    const yenile = () => { kutu.replaceWith(selamKutusu()); };
+    const kutu = el('section', { class: 'selam', 'aria-label': 'Karşılama' },
+      el('h2', {}, `${B.selam(B.saat(Date.now()))}${ad ? ' ' + ad : ''}`),
+      el('p', {}, 'Bugün nasılsın?'),
+      el('div', { class: 'ruhlar', role: 'group', 'aria-label': 'Ruh hali' }, Object.keys(RUHLAR).map((r) =>
+        el('button', { type: 'button', class: 'ruh', 'aria-pressed': String(r === ruh), onclick: () => {
+          depo.yaz('ruh', { gun: bugun, deger: r === ruh ? '' : r }); oneriSirasi = 0; yenile();
+        } }, r))),
+      secilen ? [
+        el('p', { class: 'oneri-baslik' }, yarin ? 'Bugün için kalmadı, yarına bir önerim var:' : 'Senin için şöyle bir öneri buldum:'),
+        el('div', { class: 'oneri' }, el('h3', {}, secilen.e.ad),
+          el('span', { class: 'yer' }, [secilen.e.saatVar ? B.saat(secilen.e.baslangic) : null, yerYazi(secilen.e.mekan) || secilen.e.kategori].filter(Boolean).join(' · ')),
+          secilen.nedenler.length ? el('span', { class: 'neden' }, secilen.nedenler.slice(0, 2).join(' · ')) : null,
+          el('div', { class: 'sira' }, dugme('Göster', () => detay(secilen.e), 'ana'),
+            havuz.length > 1 && dugme('Başka öner', () => { oneriSirasi++; yenile(); })))
+      ] : el('p', { class: 'oneri-baslik' }, ruh ? 'Bu havaya uyan bir etkinlik bulamadım. Başka birini seç.' : 'Şu an önerecek bir etkinlik görünmüyor.'),
+      haber && B.guvenliUrl(haber.url) && el('p', { class: 'kesif' }, 'Mekân keşfi: ', dis(haber.ad, haber.url)));
+    return kutu;
+  }
+
+  function kesifBolumu() {
+    const haberler = (durum.veri.mekanHaberleri || []).filter((h) => B.guvenliUrl(h.url));
+    return [el('h2', {}, 'Yeni mekân keşifleri'),
+      haberler.length ? el('ul', { class: 'liste' }, haberler.map((h) => el('li', { class: 'kart' }, el('h3', {}, dis(h.ad, h.url)),
+        el('p', { class: 'alt-yazi' }, [h.kaynak, uzunGun(B.gun(h.tarih))].filter(Boolean).join(' · '))))) : null,
+      el('div', { class: 'sira' }, REHBERLER.map(([ad, url]) => dis(ad, url, 'dugme'))),
+      el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Beğendiğin yeri “Mekân ekle” ile listemize yaz.')];
+  }
+
   /* ---------- sana göre ---------- */
   const gidilenYerler = () => [
     ...mekanlar().filter((m) => m.gittik),
@@ -213,6 +268,9 @@
     baslayan.sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
     return { baslayan, suren };
   }
+
+  /* Karşılamadaki öneri filtrelerden etkilenmez. */
+  const gununListesiTum = (g) => durum.veri.etkinlikler.filter((e) => B.gundeMi(e, g) === 'baslayan');
 
   function sonuclariCiz() {
     const kutu = $('sonuclar');
@@ -280,6 +338,7 @@
       return s;
     };
     return [
+      durum.sekme === 'bugun' && selamKutusu(),
       el('div', { class: 'cipler', role: 'group', 'aria-label': 'Tür' },
         cip('Hepsi', !f.kategori, () => filtreDegis('kategori', '')),
         KATEGORILER.map((k) => cip(k, f.kategori === k, () => filtreDegis('kategori', f.kategori === k ? '' : k)))),
@@ -465,10 +524,10 @@
       const g = await google_();
       const [{ Map: Harita }, { AdvancedMarkerElement, PinElement }] = await Promise.all(['maps', 'marker'].map((k) => g.maps.importLibrary(k)));
       const tuval = el('div', { class: 'harita' });
-      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, 'Turuncu: gittik. Beyaz: gideceğiz.'));
+      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, 'Altın: gittik. Beyaz: gideceğiz.'));
       const harita = new Harita(tuval, { center: { lat: 41.015, lng: 29.0 }, zoom: 11, mapId: C.haritaId || 'DEMO_MAP_ID' });
       for (const m of liste) {
-        const igne = new PinElement({ background: m.gittik ? '#ffb547' : '#ffffff', borderColor: '#122a42', glyphColor: '#122a42' });
+        const igne = new PinElement({ background: m.gittik ? '#d69e2e' : '#ffffff', borderColor: '#5a0a1e', glyphColor: '#5a0a1e' });
         const im = new AdvancedMarkerElement({ map: harita, position: { lat: m.lat, lng: m.lng }, title: m.ad, content: igne.element, gmpClickable: true });
         im.addListener('click', () => mekanFormu(m));
       }
@@ -588,7 +647,8 @@
           el('p', { class: 'alt-yazi' }, [uzunGun(B.gun(g.baslangic)), g.kategori, yerYazi(g.mekan)].filter(Boolean).join(' · ')),
           el('div', { class: 'sira' }, dugme('Listeden çıkar', () => {
             durum.gidilen = durum.gidilen.filter((x) => x.id !== g.id); depo.yaz('gidilen', durum.gidilen); zevkYaz(g); ciz();
-          }, 'hayalet'))))] : null
+          }, 'hayalet'))))] : null,
+      kesifBolumu()
     ];
   }
 
@@ -608,6 +668,7 @@
       el('p', {}, durum.veri.ornek ? 'Kaynak bağlanmadı.' : `Son güncelleme: ${new Date(durum.veri.uretildi).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}. Kaynaklar: ${tamam.join(', ')}.`),
       k.some((x) => x.ad.startsWith('Etkinlik.io') && x.durum === 'tamam') ? el('p', {}, 'Etkinlik listesi: ', dis('Etkinlik.io', 'https://etkinlik.io')) : '',
       el('p', {}, 'Liste İstanbul’daki her etkinliği kapsamaz. Ayrıca bak: ', dis('Passo', 'https://www.passo.com.tr'), ', ', dis('Biletix', 'https://www.biletix.com'), '.'),
+      k.some((x) => x.ad === 'Oggusto' && x.durum === 'tamam') ? el('p', {}, 'Mekân yazıları: ', dis('Oggusto', 'https://www.oggusto.com')) : '',
       (durum.veri.filmler || []).length ? el('p', {}, 'Film listesi TMDB API kullanır; TMDB tarafından onaylanmış ya da sertifikalanmış değildir.') : '');
   }
 

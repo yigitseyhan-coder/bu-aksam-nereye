@@ -133,5 +133,10 @@
     return { puan, nedenler };
   }
 
-  g.BAN = { oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  const selam = (saatMetni) => {
+    const s = Number(String(saatMetni).slice(0, 2));
+    return s >= 5 && s < 12 ? 'Günaydın' : s >= 12 && s < 18 ? 'İyi günler' : s >= 18 && s < 23 ? 'İyi akşamlar' : 'İyi geceler';
+  };
+
+  g.BAN = { selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);
