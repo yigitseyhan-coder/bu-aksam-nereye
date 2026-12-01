@@ -149,4 +149,7 @@ footer p + p { margin-top: 6px; }
 .sahne { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
 .sahne strong { display: block; font-weight: 600; }
 .sahne .alt-yazi { display: block; }
+.ilce-grubu { border-bottom: 1px solid var(--cizgi); }
+.ilce-grubu summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+.selam .metin-dugme { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; cursor: pointer; }
 .baglar { display: flex; gap: 12px; flex: none; font-size: .92rem; }

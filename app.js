@@ -183,48 +183,96 @@
     ['theMagger: yeni açılanlar', 'https://www.themagger.com/istanbulda-yeni-acilan-mekanlar/']];
   let oneriSirasi = 0;
 
-  /* Seçilmiş sahne ve arenalar: [ad, ilçe, tür, ilçe teyit edildi mi]. 1 Aralık 2026'da web aramasıyla bakıldı.
-     Harita bağlantısı yalnızca ad ve ilçeyle yapılan bir aramadır. */
+  /* Seçilmiş sahne ve arenalar: [ad, ilçe, tür, durum]. 1 Aralık 2026'da web aramasıyla derlendi.
+     durum: boş = ilçesi bir kaynakta görüldü, 'teyitsiz' = ilçe kontrol edilmedi, 'eski' = bulunan kaynak eski.
+     Harita ve program bağlantıları yalnızca ad ve ilçeyle yapılan aramalardır. */
   const SAHNELER = [
-    ['Zorlu PSM', 'Beşiktaş', 'Konser ve sahne', true],
-    ['IF Performance Hall Beşiktaş', 'Beşiktaş', 'Canlı müzik', true],
-    ['Volkswagen Arena', 'Sarıyer', 'Arena', true],
-    ['Maximum Uniq Açıkhava', 'Sarıyer', 'Açık hava', true],
-    ['Ülker Spor ve Etkinlik Salonu', 'Ataşehir', 'Arena', true],
-    ['JJ Arena Ataşehir', 'Ataşehir', 'Arena', true],
-    ['DasDas', 'Ataşehir', 'Tiyatro ve sahne', true],
-    ['Süreyya Operası', 'Kadıköy', 'Opera ve konser', true],
-    ['Moda Sahnesi', 'Kadıköy', 'Tiyatro, sinema, konser', true],
-    ['Baba Sahne', 'Kadıköy', 'Tiyatro', true],
-    ['Tiyatro Açıkça', 'Kadıköy', 'Tiyatro', true],
-    ['Dorock XL Kadıköy', 'Kadıköy', 'Canlı müzik', true],
-    ['Bostancı Gösteri Merkezi', 'Kadıköy', 'Gösteri merkezi', false],
-    ['Babylon', 'Şişli', 'Canlı müzik', true],
-    ['KüçükÇiftlik Park', 'Şişli', 'Açık hava', true],
-    ['Cemal Reşit Rey Konser Salonu', 'Şişli', 'Konser salonu', true],
-    ['Harbiye Cemil Topuzlu Açıkhava', 'Şişli', 'Açık hava', false],
-    ['Salon İKSV', 'Beyoğlu', 'Canlı müzik ve sahne', true],
-    ['Atatürk Kültür Merkezi (AKM)', 'Beyoğlu', 'Opera, konser, sahne', false],
-    ['Jolly Joker Kartal', 'Kartal', 'Canlı müzik', true],
-    ['Beylikdüzü Atatürk Kültür ve Sanat Merkezi', 'Beylikdüzü', 'Kültür merkezi', true]
+    ['Çelik Gülersoy Kültür ve Sanat Merkezi', 'Adalar', 'Kültür merkezi', 'eski'],
+    ['Arnavutköy Kültür Merkezi', 'Arnavutköy', 'Konferans ve tiyatro salonu'],
+    ['Ülker Spor ve Etkinlik Salonu', 'Ataşehir', 'Arena'],
+    ['JJ Arena Ataşehir', 'Ataşehir', 'Arena'],
+    ['DasDas', 'Ataşehir', 'Tiyatro ve sahne'],
+    ['Avcılar Barış Manço Kültür Merkezi', 'Avcılar', 'Tiyatro ve konser'],
+    ['Bağcılar Kültür Merkezi', 'Bağcılar', 'Kültür merkezi', 'eski'],
+    ['Nurettin Topçu Kültür Merkezi', 'Bahçelievler', 'Tiyatro ve konser'],
+    ['İBB Cem Karaca Kültür Merkezi', 'Bakırköy', 'Kültür merkezi', 'eski'],
+    ['İBB Başakşehir Kültür Merkezi', 'Başakşehir', 'Kültür merkezi', 'eski'],
+    ['Bayrampaşa Kültür Merkezi', 'Bayrampaşa', 'Kültür merkezi', 'eski'],
+    ['Zorlu PSM', 'Beşiktaş', 'Konser ve sahne'],
+    ['IF Performance Hall Beşiktaş', 'Beşiktaş', 'Canlı müzik'],
+    ['Mustafa Kemal Kültür Merkezi', 'Beşiktaş', 'Kültür merkezi'],
+    ['Ahmet Mithat Efendi Kültür Merkezi', 'Beykoz', 'Tiyatro'],
+    ['Beylikdüzü Atatürk Kültür ve Sanat Merkezi', 'Beylikdüzü', 'Kültür merkezi'],
+    ['Salon İKSV', 'Beyoğlu', 'Canlı müzik ve sahne'],
+    ['Atatürk Kültür Merkezi (AKM)', 'Beyoğlu', 'Opera, konser, sahne', 'teyitsiz'],
+    ['Büyükçekmece Atatürk Kültür Merkezi', 'Büyükçekmece', 'Kültür merkezi', 'eski'],
+    ['Nazım Özbay Kültür Merkezi', 'Çatalca', 'Kültür merkezi'],
+    ['Turgut Özal Kültür Merkezi', 'Çekmeköy', 'Kültür merkezi'],
+    ['İBB Prof. Dr. Adem Baştürk Kültür Merkezi', 'Esenler', 'Kültür merkezi', 'eski'],
+    ['Esenyurt Kültür Merkezi', 'Esenyurt', 'Kültür merkezi', 'eski'],
+    ['Eyüpsultan Kültür Sanat Merkezi', 'Eyüpsultan', 'Tiyatro ve salon'],
+    ['İBB Ali Emiri Efendi Kültür Merkezi', 'Fatih', 'Kültür merkezi', 'eski'],
+    ['Gaziosmanpaşa Sahnesi (Şehir Tiyatroları)', 'Gaziosmanpaşa', 'Tiyatro'],
+    ['İBB Erdem Bayazıt Kültür Merkezi', 'Güngören', 'Kültür merkezi', 'eski'],
+    ['Süreyya Operası', 'Kadıköy', 'Opera ve konser'],
+    ['Moda Sahnesi', 'Kadıköy', 'Tiyatro, sinema, konser'],
+    ['Baba Sahne', 'Kadıköy', 'Tiyatro'],
+    ['Tiyatro Açıkça', 'Kadıköy', 'Tiyatro'],
+    ['Dorock XL Kadıköy', 'Kadıköy', 'Canlı müzik'],
+    ['Barış Manço Kültür Merkezi', 'Kadıköy', 'Kültür merkezi', 'eski'],
+    ['Bostancı Gösteri Merkezi', 'Kadıköy', 'Gösteri merkezi', 'teyitsiz'],
+    ['Sadabad Sahnesi', 'Kağıthane', 'Tiyatro', 'eski'],
+    ['Jolly Joker Kartal', 'Kartal', 'Canlı müzik'],
+    ['İBB Bülent Ecevit Kültür Merkezi', 'Kartal', 'Kültür merkezi', 'eski'],
+    ['Cennet Kültür ve Sanat Merkezi', 'Küçükçekmece', 'Tiyatro'],
+    ['Yahya Kemal Beyatlı Gösteri Merkezi', 'Küçükçekmece', 'Gösteri merkezi'],
+    ['Prof. Dr. Türkan Saylan Kültür Merkezi', 'Maltepe', 'Konser ve tiyatro'],
+    ['Pendik Yunus Emre Kültür Sanat Merkezi', 'Pendik', 'Kültür merkezi'],
+    ['İBB Sancaktepe Eyüp Sultan Kültür Merkezi', 'Sancaktepe', 'Kültür merkezi', 'eski'],
+    ['Volkswagen Arena', 'Sarıyer', 'Arena'],
+    ['Maximum Uniq Açıkhava', 'Sarıyer', 'Açık hava'],
+    ['Silivri Belediyesi Kültür Sanat Merkezi', 'Silivri', 'Tiyatro'],
+    ['İBB Necmettin Erbakan Kültür Merkezi', 'Sultanbeyli', 'Kültür merkezi', 'eski'],
+    ['Hoca Ahmet Yesevi Sahnesi', 'Sultangazi', 'Tiyatro', 'eski'],
+    ['İBB Şile Kültür Merkezi', 'Şile', 'Kültür merkezi', 'eski'],
+    ['Babylon', 'Şişli', 'Canlı müzik'],
+    ['KüçükÇiftlik Park', 'Şişli', 'Açık hava'],
+    ['Cemal Reşit Rey Konser Salonu', 'Şişli', 'Konser salonu'],
+    ['Harbiye Cemil Topuzlu Açıkhava', 'Şişli', 'Açık hava', 'teyitsiz'],
+    ['İBB İdris Güllüce Kültür Merkezi', 'Tuzla', 'Kültür merkezi', 'eski'],
+    ['İBB Şehit Kaymakam M. Fatih Safitürk Kültür Merkezi', 'Ümraniye', 'Kültür merkezi', 'eski'],
+    ['Bağlarbaşı Kongre ve Kültür Merkezi', 'Üsküdar', 'Kültür merkezi'],
+    ['Musahipzade Celal Sahnesi', 'Üsküdar', 'Tiyatro'],
+    ['Kerem Yılmazer Sahnesi', 'Üsküdar', 'Tiyatro'],
+    ['Zeytinburnu Kültür ve Sanat Merkezi', 'Zeytinburnu', 'Konser ve kültür merkezi']
   ];
-  let sahneIlcesi = '';
+  const SAHNE_NOTU = { teyitsiz: 'ilçe teyit edilmedi', eski: 'eski kaynak, açık olduğunu kontrol et' };
+  /* Bar ve restoranlar saklanmaz: her düğme o anki Google Haritalar aramasını açar. */
+  const YE_IC = [['Restoran', 'restoran'], ['Meyhane', 'meyhane'], ['Bar', 'bar'], ['Bistro', 'bistro'], ['Kahve', 'kahve'],
+    ['Kahvaltı', 'kahvaltı'], ['Canlı müzik', 'canlı müzik mekanı'], ['Yeni açılanlar', 'yeni açılan mekanlar']];
+  let ilceSecimi = null;
 
-  function sahneBolumu() {
-    const ilceler = [...new Set(SAHNELER.map((s) => s[1]))].sort((a, b) => a.localeCompare(b, 'tr'));
+  function ilceBolumu() {
+    if (ilceSecimi === null) ilceSecimi = ILCELER.find((i) => durum.tercih.ilceler.includes(i)) || '';
     const kutu = el('section', { id: 'sahneler' });
+    const satir_ = ([ad, ilce, tur, not]) => el('li', { class: 'sahne' },
+      el('div', {}, el('strong', {}, ad), el('span', { class: 'alt-yazi' }, tur + (not ? ' · ' + SAHNE_NOTU[not] : ''))),
+      el('div', { class: 'baglar' }, dis('Harita', haritaAra(`${ad} ${ilce} İstanbul`)),
+        dis('Program', 'https://www.google.com/search?q=' + encodeURIComponent(`${ad} etkinlik programı`))));
+    const liste_ = (ilce) => el('ul', { class: 'liste' }, SAHNELER.filter((s) => s[1] === ilce).map(satir_));
     const ciz_ = () => {
-      const secim = el('select', { id: 'sahne-ilce', 'aria-label': 'Sahne ilçesi', onchange: (o) => { sahneIlcesi = o.target.value; ciz_(); $('sahne-ilce').focus(); } },
-        el('option', { value: '' }, 'Tüm ilçeler'), ilceler.map((x) => el('option', { value: x }, x)));
-      secim.value = sahneIlcesi;
-      kutu.replaceChildren(el('h2', {}, 'Sahneler ve arenalar'), el('div', { class: 'sira' }, secim),
-        ...ilceler.filter((i) => !sahneIlcesi || i === sahneIlcesi).flatMap((ilce) => [
-          el('h3', { class: 'ilce-adi' }, ilce),
-          el('ul', { class: 'liste' }, SAHNELER.filter((s) => s[1] === ilce).map(([ad, , tur, teyitli]) => el('li', { class: 'sahne' },
-            el('div', {}, el('strong', {}, ad), el('span', { class: 'alt-yazi' }, tur + (teyitli ? '' : ' · ilçe teyit edilmedi'))),
-            el('div', { class: 'baglar' }, dis('Harita', haritaAra(`${ad} ${ilce} İstanbul`)),
-              dis('Program', 'https://www.google.com/search?q=' + encodeURIComponent(`${ad} etkinlik programı`))))))]),
-        el('p', { class: 'alt-yazi', style: 'margin-top:10px' }, 'Seçilmiş bir listedir; İstanbul’daki her sahne burada değildir.'));
+      const secim = el('select', { id: 'sahne-ilce', 'aria-label': 'İlçe seç', onchange: (o) => { ilceSecimi = o.target.value; ciz_(); $('sahne-ilce').focus(); } },
+        el('option', { value: '' }, 'Tüm İstanbul'), ILCELER.map((x) => el('option', { value: x }, x)));
+      secim.value = ilceSecimi;
+      const nerede = ilceSecimi ? ilceSecimi + ' İstanbul' : 'İstanbul';
+      kutu.replaceChildren(el('h2', {}, 'İlçe ilçe İstanbul'), el('div', { class: 'sira' }, secim),
+        el('h3', { class: 'ilce-adi' }, 'Ye, iç'),
+        el('div', { class: 'sira' }, YE_IC.map(([ad, aranan]) => dis(ad, haritaAra(`${aranan} ${nerede}`), 'dugme'))),
+        el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Google Haritalar’da o anki sonuçlar açılır.'),
+        el('h3', { class: 'ilce-adi' }, 'Sahneler ve arenalar'),
+        ...(ilceSecimi ? [liste_(ilceSecimi)] : ILCELER.map((i) => el('details', { class: 'ilce-grubu' },
+          el('summary', {}, `${i} (${SAHNELER.filter((s) => s[1] === i).length})`), liste_(i)))),
+        el('p', { class: 'alt-yazi', style: 'margin-top:10px' }, 'Elle derlenmiş bir listedir; İstanbul’daki her sahne burada değildir.'));
     };
     ciz_();
     return kutu;
@@ -249,6 +297,7 @@
     if (!havuz.length) { havuz = adaylar(B.gunEkle(bugun, 1)); yarin = true; }
     const secilen = havuz.length ? havuz[oneriSirasi % havuz.length] : null;
     const haber = durum.veri.mekanHaberleri?.[0];
+    const gundemBasligi = durum.veri.gundem?.ses?.ad || durum.veri.gundem?.yazilar?.[0]?.ad;
     const yenile = () => { kutu.replaceWith(selamKutusu()); };
     const kutu = el('section', { class: 'selam', 'aria-label': 'Karşılama' },
       el('h2', {}, `${B.selam(B.saat(Date.now()))}${ad ? ' ' + ad : ''}`),
@@ -265,6 +314,10 @@
           el('div', { class: 'sira' }, dugme('Göster', () => detay(secilen.e), 'ana'),
             havuz.length > 1 && dugme('Başka öner', () => { oneriSirasi++; yenile(); })))
       ] : el('p', { class: 'oneri-baslik' }, ruh ? 'Bu havaya uyan bir etkinlik bulamadım. Başka birini seç.' : 'Şu an önerecek bir etkinlik görünmüyor.'),
+      gundemBasligi && el('p', { class: 'kesif' }, 'Gündem: ', el('button', { type: 'button', class: 'metin-dugme', onclick: () => {
+        const d = $('gundem').querySelector('details');
+        if (d) { d.open = true; $('gundem').scrollIntoView({ behavior: 'smooth' }); }
+      } }, gundemBasligi)),
       haber && B.guvenliUrl(haber.url) && el('p', { class: 'kesif' }, 'Mekân keşfi: ', dis(haber.ad, haber.url)));
     return kutu;
   }
@@ -288,7 +341,7 @@
     const bugun = B.gun(Date.now());
     const sesUrl = g.ses && B.guvenliUrl(g.ses.url);
     const yazilar = (g.yazilar || []).filter((y) => B.guvenliUrl(y.url));
-    kutu.replaceChildren(el('details', { open: sabah },
+    kutu.replaceChildren(el('details', { open: depo.al('gundemAcik', true) !== false, ontoggle: (o) => depo.yaz('gundemAcik', o.target.open) },
       el('summary', {}, sabah ? 'Sabah gündemi' : 'Gündem'),
       g.ses ? el('div', { class: 'gundem-ses' },
         el('p', { class: 'alt-yazi' }, [B.gun(g.ses.tarih) === bugun ? 'Bugünün bölümü' : 'Son bölüm: ' + uzunGun(B.gun(g.ses.tarih)), g.ses.kaynak].join(' · ')),
@@ -513,7 +566,8 @@
   function bilgiKutusu(e) {
     const m = e.mekan || {};
     if (!m.ad && !m.ilce && !m.semt && e.ucretsiz == null)
-      return el('p', { class: 'kart' }, 'Mekân, ilçe, fiyat ve bilet durumu bu kaynakta yok. Güncel bilgiyi etkinlik sayfasından kontrol et.');
+      return el('div', { class: 'kart' }, el('p', {}, 'Mekân, ilçe, fiyat ve bilet durumu bu kaynakta yok. Güncel bilgiyi etkinlik sayfasından kontrol et.'),
+        el('div', { class: 'sira' }, dis('Salon ve fiyatı ara', 'https://www.google.com/search?q=' + encodeURIComponent(`${e.ad} İstanbul ${uzunGun(B.gun(e.baslangic))} bilet salon`), 'dugme')));
     const satirlar = [
       ['Yer', m.ad], ['Adres', m.adres], ['Semt', m.semt], ['İlçe / il', [m.ilce, m.il].filter(Boolean).join(', ')],
       ['Fiyat', e.ucretsiz === true ? 'Ücretsiz' : e.ucretsiz === false ? 'Ücretli. Tutar bilet sayfasında.' : 'Bilet sayfasından bak'],
@@ -752,7 +806,7 @@
           el('div', { class: 'sira' }, dugme('Listeden çıkar', () => {
             durum.gidilen = durum.gidilen.filter((x) => x.id !== g.id); depo.yaz('gidilen', durum.gidilen); zevkYaz(g); ciz();
           }, 'hayalet'))))] : null,
-      sahneBolumu(),
+      ilceBolumu(),
       kesifBolumu()
     ];
   }
