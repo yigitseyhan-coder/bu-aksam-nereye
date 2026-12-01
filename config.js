@@ -3,14 +3,14 @@
 window.BAN_CONFIG = {
   acilisNotu: {
     baslik: 'Seda,',
-    metin: 'Bundan sonra “bu akşam ne yapsak?” sorusunun bir adresi var. İyi ki doğdun.',
+    metin: 'Bundan sonra “bugün ne yapsak?” sorusunun bir adresi var. İyi ki doğdun.',
     imza: ''
   },
   /* "Sana göre" bölümünün başlangıç ayarı. Uygulamadaki "Tercihlerim" ile de değiştirilebilir.
      turler: Konser, Sahne, Stand-up, Film, Sergi, Festival, Spor */
   seda: { ad: 'Seda', turler: [], ilceler: [], kelimeler: [] },
-  /* Açılış rengi: klasik, murdum, gece, nane. Telefonda "Renk" düğmesiyle yapılan seçim bunun önüne geçer. */
-  renk: 'klasik',
+  /* Açılış rengi: uclu, klasik, murdum, gece, nane. Telefonda "Renk" düğmesiyle yapılan seçim bunun önüne geçer. */
+  renk: 'uclu',
   googleMapsKey: '',
   haritaId: 'DEMO_MAP_ID'
 };

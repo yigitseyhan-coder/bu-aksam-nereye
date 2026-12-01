@@ -189,6 +189,51 @@ async function mekanHaberleri() {
   return mekanHaberAyikla(xml);
 }
 
+/* Gündem: Aposto'nun açık RSS akışları. Yalnızca başlık, tarih ve bağlantı alınır; ses yayıncının adresinden çalınır. */
+const APOSTO_SES = 'https://feeds.megaphone.fm/PFC3270786384';
+const APOSTO_YAZI = 'https://api.aposto.com/public/rss?newsletter=5e2e0f12d362c20bb9c95190&model=article&language=tr';
+
+function* rssOgeleri(xml) {
+  for (const [, blok] of String(xml).matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)) {
+    const govdesiz = blok.replace(/<(description|content:encoded|itunes:summary)\b[^>]*>[\s\S]*?<\/\1>/g, '');
+    const alan = (a) => xmlMetin(govdesiz.match(new RegExp(`<${a}>([\\s\\S]*?)</${a}>`))?.[1]);
+    const zaman = Date.parse(alan('pubDate'));
+    if (alan('title') && !Number.isNaN(zaman)) yield {
+      ad: alan('title'), link: alan('link'), tarih: new Date(zaman).toISOString(),
+      ses: xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])
+    };
+  }
+}
+
+export function gundemSesiAyikla(xml) {
+  const adaylar = [];
+  for (const o of rssOgeleri(xml)) {
+    const url = B.guvenliUrl(o.ses);
+    /* Günlük bölümlerin başlığı tarihle biter; özel programlar alınmaz. */
+    if (url?.startsWith('https:') && /\|\s*\d{1,2} \p{L}+ \d{4}$/u.test(o.ad)) {
+      adaylar.push({ ad: o.ad.replace(/\s*\|[^|]*$/, ''), url, tarih: o.tarih, kaynak: 'Aposto Altı Otuz' });
+    }
+    if (adaylar.length >= 5) break;
+  }
+  return adaylar.sort((a, b) => b.tarih.localeCompare(a.tarih))[0] || null;
+}
+
+export function gundemYazilariAyikla(xml) {
+  const gorulen = new Set();
+  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad, url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak: 'Aposto Gündem' }))
+    .filter((o) => o.url).sort((a, b) => b.tarih.localeCompare(a.tarih))
+    .filter((o) => !gorulen.has(o.ad) && gorulen.add(o.ad)).slice(0, 3);
+}
+
+async function gundem() {
+  const al = (u) => iste(u, { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin');
+  const [s, y] = await Promise.allSettled([al(APOSTO_SES), al(APOSTO_YAZI)]);
+  const ses = s.status === 'fulfilled' ? gundemSesiAyikla(s.value) : null;
+  const yazilar = y.status === 'fulfilled' ? gundemYazilariAyikla(y.value) : [];
+  if (!ses && !yazilar.length) throw new Error('gündem alınamadı');
+  return { ses, yazilar };
+}
+
 async function tmdb(token) {
   const j = await iste('https://api.themoviedb.org/3/movie/now_playing?language=tr-TR&region=TR&page=1', { Authorization: 'Bearer ' + token });
   if (!Array.isArray(j.results)) throw new Error('TMDB: beklenmeyen yanıt');
@@ -249,6 +294,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
     return 1;
   }
   const haberler = await dene('Oggusto', env.MEKAN_HABER !== 'kapali', mekanHaberleri, []);
+  const gundemi = await dene('Aposto', env.GUNDEM !== 'kapali', gundem, null);
   const filmler = await dene('TMDB', env.TMDB_TOKEN, () => tmdb(env.TMDB_TOKEN), []);
   let mekanlar = [];
   try { mekanlar = JSON.parse(await readFile(path.join(kok, 'data/mekanlar.json'), 'utf8')); }
@@ -260,7 +306,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
 
   await mkdir(path.join(kok, 'data'), { recursive: true });
-  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler }, null, 1));
+  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler, gundem: gundemi }, null, 1));
   await writeFile(path.join(kok, 'data/elenenler.json'), JSON.stringify(elenen.map((e) => ({ ad: e.ad, kategori: e.hamKategori, kaynak: e.kaynak })), null, 1));
   const biletix = tm.filter((e) => /biletix\./i.test(e.url || '')).length;
   console.log(`${etkinlikler.length} etkinlik yazıldı, ${elenen.length} çocuk etkinliği elendi.`);

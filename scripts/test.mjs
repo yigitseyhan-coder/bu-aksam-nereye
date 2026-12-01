@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../lib.js';
-import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla } from './fetch-events.mjs';
+import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla, gundemSesiAyikla, gundemYazilariAyikla } from './fetch-events.mjs';
 
 const B = globalThis.BAN;
 
@@ -164,4 +164,19 @@ test('mekân yazıları süzülür', () => {
   const r = mekanHaberAyikla(m('En Romantik Adresler', '/gastronomi/istanbul/a') + m("İstanbul'da Yeni Açılan Barlar", '/lifestyle/b') +
     m('Londra’da Yeni Açılan Mekanlar', '/seyahat/c') + m('İstanbul Etkinlik Rehberi', '/lifestyle/d') + m('Bangkok Restoranları', '/gastronomi/e'));
   assert.deepEqual(r.map((x) => x.url.slice(-1)), ['a', 'b']);
+});
+
+test('günün dilimleri', () => {
+  assert.deepEqual(['00:30', '05:00', '11:59', '12:00', '17:59', '18:00'].map(B.dilim), ['Gece', 'Sabah', 'Sabah', 'Öğleden sonra', 'Öğleden sonra', 'Akşam']);
+});
+
+test('gündem akışları ayıklanır', () => {
+  const m = (ad, gun, ek) => `<item><title>${ad}</title><description><![CDATA[<title>yanlış</title>]]></description><pubDate>${gun} Dec 2026 03:30:00 -0000</pubDate>${ek}</item>`;
+  const ses = (u) => `<enclosure url="${u}" length="0" type="audio/mpeg"/>`;
+  const r = gundemSesiAyikla(m('Özel Program | Konuk', '02', ses('https://a.example/ozel.mp3')) +
+    m('İki konu, bir başlık | 1 Aralık 2026', '01', ses('https://a.example/1.mp3?a=1&amp;b=2')) + m('Eski | 30 Kasım 2026', '01', ses('http://a.example/eski.mp3')));
+  assert.equal(r.ad, 'İki konu, bir başlık');
+  assert.equal(r.url, 'https://a.example/1.mp3?a=1&b=2');
+  const y = gundemYazilariAyikla(m('Haftalık', '01', '<link>https://a.example/eski</link>') + m('Haftalık', '05', '<link>https://a.example/yeni</link>') + m('Bağlantısız', '04', '<link>javascript:x</link>'));
+  assert.deepEqual(y.map((x) => x.url), ['https://a.example/yeni']);
 });

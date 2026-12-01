@@ -1,8 +1,9 @@
-/* Düzen: tarife gibi saat sütunlu tek kolon liste. Dört renk görünümü (Sanzo Wada paletlerinden). */
+/* Düzen: tarife gibi saat sütunlu tek kolon liste. Beş renk görünümü (Sanzo Wada paletlerinden). */
 :root {
   --zemin: #f5f2e6; --yuzey: #fffcf4; --murekkep: #2d0e16; --soluk: #6b594d; --cizgi: #e2d6c2; --su: #8c0f33;
   --vurgu: #a10b2b; --vurgu-yazi: #fff6e2; --sekme: #5a0a1e; --krem: #f5f2e6; --cerceve: #d69e2e; --altin: #d69e2e; --secili-yazi: #2d0e16; --selam-1: #3f0514; --selam-2: #6e0a26; --selam-3: #a10b2b; --selam-yazi: #f5f2e6; --selam-parlak: #ffefae;
   --uyari-zemin: #ffefae; --uyari-yazi: #4a2c00;
+  --pano: var(--yuzey); --pano-yazi: var(--murekkep);
   --baslik: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
   --govde: 'Jost', 'Futura', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
@@ -17,6 +18,13 @@
   --zemin: #17070c; --yuzey: #260d16; --murekkep: #f5ecdb; --soluk: #c0a99c; --cizgi: #4d2230; --su: #e6b455;
   --uyari-zemin: #3a2a0b; --uyari-yazi: #ffe9a8; color-scheme: dark;
 }
+/* uclu: mürdüm, limon, nane */
+:root[data-renk="uclu"] {
+  --zemin: #eef5ee; --yuzey: #fffdf0; --murekkep: #2f1020; --soluk: #55615a; --cizgi: #cbded3; --su: #8a1443;
+  --vurgu: #9e194d; --vurgu-yazi: #fff6d6; --sekme: #6a1036; --krem: #ffefae; --cerceve: #9ec4b5; --altin: #ffefae; --secili-yazi: #3a0820; --selam-1: #3a0820; --selam-2: #6a1036; --selam-3: #9e194d; --selam-yazi: #fff8e4; --selam-parlak: #ffefae; --pano: #c3dfd2; --pano-yazi: #2f1020;
+}
+@media (prefers-color-scheme: dark) { :root[data-renk="uclu"]:not([data-theme="light"]) { --zemin: #170912; --yuzey: #271020; --murekkep: #f8f1de; --soluk: #bfc9bc; --cizgi: #44323f; --su: #b4dccb; } }
+:root[data-renk="uclu"][data-theme="dark"] { --zemin: #170912; --yuzey: #271020; --murekkep: #f8f1de; --soluk: #bfc9bc; --cizgi: #44323f; --su: #b4dccb; }
 /* murdum */
 :root[data-renk="murdum"] {
   --zemin: #faf6ec; --yuzey: #fffdf6; --murekkep: #2f1020; --soluk: #6e5f52; --cizgi: #e4dac6; --su: #8a1443;
@@ -125,3 +133,14 @@ footer p + p { margin-top: 6px; }
 .noktalar { display: flex; flex: none; }
 .noktalar span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--yuzey); }
 .noktalar span + span { margin-left: -8px; }
+/* gündem */
+#gundem details { margin-top: 12px; padding: 12px 18px; background: var(--pano); color: var(--pano-yazi); border: 1px solid var(--cerceve); border-radius: 18px; }
+#gundem summary { font-family: var(--baslik); font-size: 1.5rem; font-weight: 700; color: var(--pano-yazi); }
+#gundem .alt-yazi { color: var(--pano-yazi); }
+#gundem a:not(.dugme) { color: var(--pano-yazi); font-weight: 600; }
+#gundem h3 { margin-top: 2px; }
+#gundem audio { display: block; width: 100%; margin-top: 10px; }
+.gundem-ses { margin-top: 10px; }
+.gundem-yazilar { list-style: none; margin: 14px 0 0; padding: 0; }
+.gundem-yazilar li + li { margin-top: 8px; }
+.gundem-yazilar .alt-yazi { display: block; }

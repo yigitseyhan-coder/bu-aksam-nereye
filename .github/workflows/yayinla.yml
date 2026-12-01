@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 3,11 * * *'   # İstanbul saatiyle 06:17 ve 14:17
+    - cron: '47 3,4,11 * * *'   # İstanbul saatiyle 06:47, 07:47 ve 14:47 (sabah gündemi 06:30'da çıkıyor)
 
 permissions:
   contents: read

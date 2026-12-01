@@ -1,4 +1,4 @@
-# Bu Akşam Nereye? (Seda'ya doğum günü hediyesi)
+# Bugün Nereye? (Seda'ya doğum günü hediyesi)
 
 Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 

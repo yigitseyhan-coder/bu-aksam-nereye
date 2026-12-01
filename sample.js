@@ -11,6 +11,9 @@
     const acik = m('Örnek Açık Alan', 'Caddebostan', 'Kadıköy', 40.9667, 29.0631);
     const arena = m('Örnek Arena', 'Maslak', 'Sarıyer', 41.1086, 29.0203);
     const satirlar = [
+      [0, '09:00', 'Örnek sabah koşusu', 'Spor', acik, true],
+      [0, '11:00', 'Örnek rehberli sergi turu', 'Sergi', galeri, false],
+      [0, '14:00', 'Örnek öğle dinletisi', 'Konser', salon, true],
       [0, '21:00', 'Örnek arena konseri', 'Konser', arena, false],
       [0, '18:30', 'Örnek fotoğraf sergisi', 'Sergi', galeri, true, 12],
       [0, '20:00', 'Örnek caz akşamı', 'Konser', sahne, false],
@@ -37,6 +40,8 @@
       })),
       filmler: [],
       mekanHaberleri: [{ ad: 'Örnek: Moda’da yeni açılan bir bistro', url: 'https://example.com/ornek', kaynak: 'Örnek', tarih: new Date().toISOString() }],
+      gundem: { ses: { ad: 'Örnek: günün 10 dakikalık sesli özeti', url: null, tarih: new Date().toISOString(), kaynak: 'Örnek' },
+        yazilar: [{ ad: 'Örnek: haftanın 10 maddelik özeti', url: 'https://example.com/ornek-gundem', tarih: new Date().toISOString(), kaynak: 'Örnek' }] },
       instagram: {},
       mekanlar: [
         { id: 'ornek-m1', ornek: true, ad: 'Örnek Bistro', tur: 'Bistro', semt: 'Moda', lat: 40.9815, lng: 29.0241, ye: 'Buraya “şunu mutlaka ye” notunuz gelecek', not: '', gittik: true },

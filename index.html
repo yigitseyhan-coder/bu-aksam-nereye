@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bu Akşam Nereye?</title>
-<meta name="theme-color" content="#5a0a1e">
+<title>Bugün Nereye?</title>
+<meta name="theme-color" content="#6a1036">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -14,7 +14,7 @@
 <body>
 <header class="ust">
   <div>
-    <h1>Bu akşam nereye?</h1>
+    <h1>Bugün nereye?</h1>
     <p id="tarih"></p>
   </div>
   <div class="ust-dugmeler">
@@ -29,6 +29,8 @@
   <button type="button" data-sekme="hafta">Bu hafta</button>
   <button type="button" data-sekme="mekanlar">Mekânlarımız</button>
 </nav>
+<div id="karsilama"></div>
+<section id="gundem" aria-label="Gündem" hidden></section>
 <main id="ana"></main>
 <footer id="alt"></footer>
 <dialog id="pencere" aria-labelledby="pencere-baslik"><div id="pencere-ic"></div></dialog>

@@ -1,4 +1,4 @@
-# Bu Akşam Nereye?
+# Bugün Nereye?
 
 İstanbul'da bugün ve bu hafta ne var, çıkışta nerede ne yenir.
 
@@ -51,8 +51,16 @@ sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
   Yayındaki otomatik çekme henüz denenmedi; kullanım koşulları için yayıncıya sorulmadı.
 
 ## Renk görünümleri
-Üstteki **Renk** düğmesi: Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
-Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `renk`. Ana ekran simgesi her görünümde klasik bordodur.
+Üstteki **Renk** düğmesi: Mürdüm/limon/nane (açılış rengi), Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
+Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `renk`. Ana ekran simgesi her görünümde aynıdır (mürdüm, limon, nane).
+
+## Tüm gün ve gündem
+- Bugünün etkinlikleri Sabah, Öğleden sonra, Akşam olarak ayrılır; saat seçimiyle süzülür.
+- **Gündem** kartı sabah açık, sonra kapalı gelir. İçinde Aposto'nun günlük sesli bülteni (“Altı Otuz”, açık podcast akışı)
+  ve “Aposto Gündem” akışındaki son yazıların başlıkları bulunur. Metin ya da ses kopyalanmaz. Kapatmak için `GUNDEM=kapali`.
+- Bundle için açık bir bağlantı arayüzü bulunamadı; yalnızca web sitesine giden düğme vardır.
+- Aposto'nun kullanım koşullarında RSS'in üçüncü taraf uygulamalarda kullanımı anılmıyor; yayıncıya sorulmadı.
+- Yayındaki otomatik çekme henüz denenmedi.
 
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
@@ -93,7 +101,7 @@ Google haritayı bilgisayarda denemek için: `npm run build`, ardından `node sc
 1. GitHub'da depo aç, bu klasörü `main` dalına gönder.
 2. Settings → Secrets and variables → Actions: anahtarları "secret", `GOOGLE_MAP_ID` değerini "variable" olarak ekle.
 3. Settings → Pages → Source: **GitHub Actions**.
-4. Actions sekmesinden işi çalıştır. Sonrasında günde iki kez kendi güncellenir.
+4. Actions sekmesinden işi çalıştır. Sonrasında günde üç kez (06:47, 07:47, 14:47 civarı) kendi güncellenir.
 
 Bilmen gerekenler:
 - Ücretsiz hesapta Pages için depo herkese açık olmalı. Açılış notu ve `mekanlar.json` herkesçe okunabilir; özel şey yazma.
