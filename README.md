@@ -51,36 +51,43 @@ sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
   Yayındaki otomatik çekme henüz denenmedi; kullanım koşulları için yayıncıya sorulmadı.
 
 ## Renk görünümleri
-Üstteki **Renk** düğmesi: Mürdüm/limon/nane (açılış rengi), Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
+**Ayarlar → Renk**: Mürdüm/limon/nane (açılış rengi), Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
 Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `renk`. Ana ekran simgesi her görünümde aynıdır (mürdüm, limon, nane).
 
-Yazı tipleri: başlıklarda Bodoni Moda, metinde Tenor Sans (Google Fonts'tan yüklenir; yüklenemezse cihazdaki yazı tipi görünür).
+Yazı tipleri uygulamanın içindedir (`fonts/`), dışarıdan yüklenmez: başlıklarda TeX Gyre Adventor (Avant Garde çizgisi,
+GUST Font License), metinde Outfit (SIL OFL). Lisans metinleri aynı klasörde.
+
+## Ekranlar
+Altta dört bölüm: **Bugün** (Kadıköy manzarası, günün önerisi, gündem özeti, bugünün listesi), **Hafta** (gün seçerek),
+**Gündem**, **Mekânlar**. Üstte zil (uyarılar) ve ayarlar (tercihler, uyarılar, renk, açılış notu).
 
 ## Tüm gün ve gündem
-- Bugünün etkinlikleri Sabah, Öğleden sonra, Akşam olarak ayrılır; saat seçimiyle süzülür.
-- **Gündem** kartı sabah açık, sonra kapalı gelir. İçinde Aposto'nun günlük sesli bülteni (“Altı Otuz”, açık podcast akışı)
+- Etkinlikler Sabah, Öğleden sonra, Akşam olarak ayrılır; uzun bölümlerde ilk 8 etkinlik görünür, kalanı düğmeyle açılır.
+- **Gündem** bölümü (ana ekranda özeti vardır): Aposto'nun günlük sesli bülteni (“Altı Otuz”, açık podcast akışı)
   ve “Aposto Gündem” akışındaki son yazıların başlıkları bulunur. Metin ya da ses kopyalanmaz. Kapatmak için `GUNDEM=kapali`.
 - Bundle için açık bir bağlantı arayüzü bulunamadı; yalnızca web sitesine giden düğme vardır.
 - Aposto'nun kullanım koşullarında RSS'in üçüncü taraf uygulamalarda kullanımı anılmıyor; yayıncıya sorulmadı.
 - Yayındaki otomatik çekme henüz denenmedi.
 
 ## İlçe ilçe İstanbul
-“Mekânlarımız” bölümünde 39 ilçeden biri seçilir. “Ye, iç” düğmeleri (restoran, meyhane, bar, bistro, kahve, kahvaltı,
-canlı müzik, yeni açılanlar) o anki Google Haritalar aramasını açar; işletme verisi saklanmaz.
+“Mekânlar” bölümünde 39 ilçeden biri seçilir (açılışta Kadıköy). Kutular (restoran, meyhane, bar, kahve, kahvaltı,
+canlı müzik, sinema, tiyatro, müze, yeni açılanlar) o anki Google Haritalar aramasını açar; işletme verisi saklanmaz.
 Sahne ve arena listesi elle derlenmiştir (`app.js` → `SAHNELER`), eksiksiz değildir ve kendiliğinden güncellenmez.
 “ilçe teyit edilmedi” ve “eski kaynak” yazan satırları gitmeden kontrol edin.
 
 ## Hava durumu
-Üstteki “Kadıköy” düğmesi anlık sıcaklığı ve beş günlük tahmini gösterir. Kaynak: [Open-Meteo](https://open-meteo.com)
-(anahtarsız, yalnızca ticari olmayan kullanım, CC BY 4.0). Yer: `config.js` → `hava` ve `fetch-events.mjs` → `KADIKOY`.
+Ana ekranın tepesindeki Kadıköy manzarası havaya ve saate göre değişir (güneş, bulut, yağmur, kar, sis, fırtına; sabah,
+gündüz, gün batımı, gece). Çizim `manzara.js` içinde, uygulama için yapıldı. “5 günlük hava” ayrıntıyı açar. Telefonda
+“hareketi azalt” açıksa canlandırma durur. Gün doğumu ve batımı aylara göre yaklaşıktır, yalnızca gökyüzü rengini seçer.
+Veri: [Open-Meteo](https://open-meteo.com) (anahtarsız, yalnızca ticari olmayan kullanım, CC BY 4.0). Yer: `config.js` → `hava` ve `fetch-events.mjs` → `KADIKOY`.
 
 ## Uyarılar
-- **Takvim hatırlatması:** “Uyarılar” → saat seç → telefon takvimine ya da Google Takvim’e her gün tekrar eden kayıt. Kurulum gerekmez.
+- **Takvim hatırlatması:** zil düğmesi → saat seç → telefon takvimine ya da Google Takvim’e her gün tekrar eden kayıt. Kurulum gerekmez.
 - **Telefona bildirim (isteğe bağlı):** ücretsiz [ntfy](https://ntfy.sh) uygulaması. Tahmin edilemez bir konu adı seçin
   (en az 12 karakter), GitHub’da *Settings → Secrets and variables → Actions* altına `NTFY_KONU` olarak ekleyin ve aynı adla
   ntfy’de abone olun. Konu adı parola gibidir: koda, depoya ya da sohbete yazmayın. 07:47’de sabah özeti, 08–23 arasında
   yeni haber çıktıkça saatte en fazla bir bildirim gider. Denemek için Actions → *Run workflow*.
-- **Uygulama açıkken:** yeni haber en üstte uyarı olarak çıkar.
+- **Uygulama içinde:** yeni haber gelince Gündem düğmesinde işaret, haberin yanında “Yeni” yazısı çıkar.
 - GitHub zamanlanmış işleri geciktirebilir; uyarılar anlık değildir.
 
 ## Son haberler

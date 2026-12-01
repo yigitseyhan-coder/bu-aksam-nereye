@@ -8,7 +8,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Tenor+Sans&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -18,27 +17,25 @@
     <p id="tarih"></p>
   </div>
   <div class="ust-dugmeler">
-    <button type="button" class="dugme hayalet" id="hava-ac">Hava</button>
-    <button type="button" class="dugme hayalet" id="uyari-ac">Uyarılar</button>
-    <button type="button" class="dugme hayalet" id="tercih-ac">Tercihlerim</button>
-    <button type="button" class="dugme hayalet" id="renk-ac">Renk</button>
-    <button type="button" class="dugme hayalet" id="not-ac">Notu oku</button>
+    <button type="button" class="yuvarlak" id="uyari-ac" aria-label="Uyarılar"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg></button>
+    <button type="button" class="yuvarlak" id="ayar-ac" aria-label="Ayarlar"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </div>
 </header>
-<p id="durum" class="durum" role="status" hidden></p>
-<nav class="sekmeler" aria-label="Bölümler">
-  <button type="button" data-sekme="bugun">Bugün</button>
-  <button type="button" data-sekme="hafta">Bu hafta</button>
-  <button type="button" data-sekme="mekanlar">Mekânlarımız</button>
-</nav>
-<div id="canli-uyari" role="status"></div>
 <div id="karsilama"></div>
+<p id="durum" class="durum" role="status" hidden></p>
 <section id="gundem" aria-label="Gündem" hidden></section>
 <main id="ana"></main>
 <footer id="alt"></footer>
+<nav class="sekmeler" aria-label="Bölümler">
+  <button type="button" data-sekme="bugun"><span class="simge-kap"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.2 5.2 7 7M17 17l1.8 1.8M5.2 18.8 7 17M17 7l1.8-1.8"/></svg></span><span>Bugün</span></button>
+  <button type="button" data-sekme="hafta"><span class="simge-kap"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span>Hafta</span></button>
+  <button type="button" data-sekme="gundem"><span class="simge-kap"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7.5 9h6M7.5 12.5h6M7.5 16h4"/></svg></span><span>Gündem</span><i id="gundem-rozet" class="rozet" role="img" aria-label="Yeni haber var" hidden></i></button>
+  <button type="button" data-sekme="mekanlar"><span class="simge-kap"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span>Mekânlar</span></button>
+</nav>
 <dialog id="pencere" aria-labelledby="pencere-baslik"><div id="pencere-ic"></div></dialog>
 <script src="config.js"></script>
 <script src="lib.js"></script>
+<script src="manzara.js"></script>
 <script src="sample.js"></script>
 <script src="app.js"></script>
 </body>

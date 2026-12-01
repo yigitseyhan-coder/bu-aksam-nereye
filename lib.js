@@ -158,9 +158,30 @@ function havaDonustur(j, simdi = new Date()) {
   const c = j?.current, g = j?.daily;
   if (tam(c?.temperature_2m) == null || !Array.isArray(g?.time)) return null;
   return { zaman: simdi.toISOString(), kaynak: 'Open-Meteo',
-    simdi: { sicaklik: tam(c.temperature_2m), hissedilen: tam(c.apparent_temperature), ruzgar: tam(c.wind_speed_10m), durum: HAVA_ADLARI[c.weather_code] || '' },
+    simdi: { sicaklik: tam(c.temperature_2m), hissedilen: tam(c.apparent_temperature), ruzgar: tam(c.wind_speed_10m), kod: tam(c.weather_code), durum: HAVA_ADLARI[c.weather_code] || '' },
     gunler: g.time.map((gun, i) => ({ gun, enDusuk: tam(g.temperature_2m_min?.[i]), enYuksek: tam(g.temperature_2m_max?.[i]),
-      yagis: tam(g.precipitation_probability_max?.[i]), durum: HAVA_ADLARI[g.weather_code?.[i]] || '' })).filter((x) => x.enDusuk != null && x.enYuksek != null) };
+      yagis: tam(g.precipitation_probability_max?.[i]), kod: tam(g.weather_code?.[i]), durum: HAVA_ADLARI[g.weather_code?.[i]] || '' })).filter((x) => x.enDusuk != null && x.enYuksek != null) };
+}
+/* Hava kodundan manzara türü. Kod yoksa bulutlu çizilir. */
+function havaTuru(kod) {
+  if (kod == null) return 'bulutlu';
+  if (kod <= 1) return 'acik';
+  if (kod === 2) return 'parcali';
+  if (kod === 45 || kod === 48) return 'sis';
+  if ((kod >= 71 && kod <= 77) || kod === 85 || kod === 86) return 'kar';
+  if (kod >= 95) return 'firtina';
+  if (kod >= 51) return 'yagmur';
+  return 'bulutlu';
+}
+/* İstanbul için aylara göre yaklaşık gün doğumu ve batımı (dakika). Yalnızca gökyüzünün rengini seçer. */
+const GUNES = [[508, 1080], [475, 1115], [430, 1150], [380, 1185], [345, 1215], [330, 1238], [345, 1235], [375, 1200], [405, 1150], [435, 1100], [475, 1065], [495, 1058]];
+function gunEvresi(simdi = new Date()) {
+  const d = new Date(new Date(simdi).getTime() + 3 * 36e5);
+  const dk = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const [dogus, batis] = GUNES[d.getUTCMonth()];
+  if (Math.abs(dk - dogus) <= 40) return 'safak';
+  if (dk >= batis - 55 && dk <= batis + 30) return 'aksam';
+  return dk > dogus && dk < batis ? 'gunduz' : 'gece';
 }
 /* Bugünün tek satırlık özeti ve ne giyileceği. */
 function havaOzeti(hava, gun) {
@@ -170,5 +191,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  g.BAN = { havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);

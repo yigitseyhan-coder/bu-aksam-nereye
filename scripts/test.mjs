@@ -193,6 +193,20 @@ test('hava yanıtı dönüştürülür', () => {
   assert.match(B.havaAdresi({ lat: 40.99, lng: 29.02 }), /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=40\.99&longitude=29\.02/);
 });
 
+test('manzara türü ve günün evresi', () => {
+  assert.deepEqual([0, 2, 3, 48, 51, 82, 73, 86, 95, null].map(B.havaTuru), ['acik', 'parcali', 'bulutlu', 'sis', 'yagmur', 'yagmur', 'kar', 'kar', 'firtina', 'bulutlu']);
+  const evre = (s) => B.gunEvresi(new Date(`2026-12-01T${s}:00+03:00`));
+  assert.deepEqual(['03:00', '08:10', '12:00', '17:20', '18:30'].map(evre), ['gece', 'safak', 'gunduz', 'aksam', 'gece']);
+});
+
+test('manzara her hava ve saat için çizilir', async () => {
+  await import('../manzara.js');
+  for (const tur of ['acik', 'parcali', 'bulutlu', 'sis', 'yagmur', 'kar', 'firtina']) {
+    for (const evre of ['safak', 'gunduz', 'aksam', 'gece']) assert.doesNotMatch(globalThis.BAN_MANZARA.manzara(tur, evre), /undefined|NaN/);
+    assert.match(globalThis.BAN_MANZARA.simge(tur), /^<svg/);
+  }
+});
+
 test('son haberler yalnızca bianet bağlantılarıdır', () => {
   const m = (ad, link, saat) => `<item><title><![CDATA[${ad}]]></title><link>${link}</link><pubDate>Tue, 01 Dec 2026 ${saat}:00 +0300</pubDate></item>`;
   const r = canliHaberAyikla(m('Eski', 'https://bianet.org/haber/a', '09:00') + m('Yeni', 'https://bianet.org/haber/b', '10:00') + m('Dış', 'https://baska.example/c', '11:00'));

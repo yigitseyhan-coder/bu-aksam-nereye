@@ -8,7 +8,7 @@ const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CIKTI = path.join(KOK, 'dist');
 await rm(CIKTI, { recursive: true, force: true });
 await mkdir(path.join(CIKTI, 'data'), { recursive: true });
-for (const d of ['index.html', 'app.css', 'app.js', 'lib.js', 'sample.js', 'config.js', 'sw.js', 'manifest.webmanifest', 'icons', 'data/mekanlar.json', 'data/events.json']) {
+for (const d of ['index.html', 'app.css', 'app.js', 'lib.js', 'manzara.js', 'fonts', 'sample.js', 'config.js', 'sw.js', 'manifest.webmanifest', 'icons', 'data/mekanlar.json', 'data/events.json']) {
   if (existsSync(path.join(KOK, d))) await cp(path.join(KOK, d), path.join(CIKTI, d), { recursive: true });
 }
 if (process.env.GOOGLE_MAPS_KEY) {

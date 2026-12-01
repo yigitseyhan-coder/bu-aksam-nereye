@@ -6,7 +6,7 @@ import path from 'node:path';
 
 // "node scripts/serve.mjs dist" derlenmiş klasörü sunar.
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', process.argv[2] || '.');
-const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 const port = Number(process.env.PORT) || 8080;
 
 createServer(async (istek, yanit) => {
