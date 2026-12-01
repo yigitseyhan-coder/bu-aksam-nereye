@@ -10,8 +10,7 @@ self.addEventListener('fetch', (o) => {
     const kasa = await caches.open(KASA);
     try {
       const yanit = await fetch(o.request);
-      /* Spotify dönüş adresindeki tek kullanımlık kod saklanmaz. */
-      if (yanit.ok && !u.searchParams.has('code') && !u.searchParams.has('state')) await kasa.put(o.request, yanit.clone());
+      if (yanit.ok) await kasa.put(o.request, yanit.clone());
       return yanit;
     } catch (h) {
       const eski = await kasa.match(o.request, { ignoreSearch: true });

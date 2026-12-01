@@ -48,21 +48,17 @@ sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
 - Vermiyorsa **"Etkinlik sayfası"** ile **"Biletix’te ara" / "Passo’da ara"** görünür. Bunlar o siteyle sınırlı Google
   aramasıdır; etkinliğin orada satıldığını göstermez.
 
-## Spotify
-Dinlenen ve takip edilen sanatçıların adı bir **konser ya da festival başlığında** geçiyorsa etkinlik öne çıkar.
-Eşleşme yalnızca addan yapılır: adında sanatçı geçmeyen konserler kaçar, aynı adlı başka bir sanatçı karışabilir.
-Giriş bilgisi ve sanatçı adları yalnızca o telefonda durur; "Bağlantıyı kes" siler. Spotify altı ayda bir yeniden giriş ister.
+## Spotify sekmesi
+Kurulum ve anahtar gerekmez; uygulama Spotify hesabına bağlanmaz ve hesabı okumaz.
+- **"Spotify’ı aç"** kullanıcının kendi Spotify uygulamasını ya da sayfasını açar.
+- **Sevdiğin sanatçılar** elle eklenir. Adı bir konser ya da festival başlığında geçerse etkinlik "Bugün"de ve bu sekmede öne çıkar.
+  Eşleşme yalnızca addan yapılır: adında sanatçı geçmeyen konserler kaçar, aynı adlı başka bir sanatçı karışabilir.
+- **Çalma listen:** Spotify’dan kopyalanan liste bağlantısı yapıştırılınca Spotify’ın oynatıcısı açılır.
+Sanatçılar ve liste yalnızca o telefonda saklanır. Gerçek telefonda ve gerçek listeyle henüz denenmedi.
 
-Bir kez yapılacak kurulum (uygulama kaydını açan hesap **Premium** olmalı):
-1. developer.spotify.com/dashboard → **Create app**. API olarak "Web API" seç.
-2. **Redirect URI** alanına sitenin adresini sondaki eğik çizgiyle harfi harfine yaz:
-   `https://yigitseyhan-coder.github.io/bu-aksam-nereye/`
-3. Uygulamanın kullanıcı listesine (User Management) uygulamayı kullanacak hesapların ad ve e-postasını ekle (en fazla 5).
-4. **Client ID** değerini GitHub'da Settings → Secrets and variables → Actions → **Variables** altına `SPOTIFY_CLIENT_ID` adıyla ekle
-   ve işi yeniden çalıştır. **Client secret gerekmez; hiçbir yere yazma.**
-
-Gerçek Spotify hesabıyla henüz denenmedi. iPhone'da ana ekrana eklenmiş uygulamada giriş yarım kalırsa
-siteyi Safari'de açıp bağlanmayı dene ve sonucu not et.
+## Etkinlik görselleri
+Kaynağın verdiği afiş adresi gösterilir (https); görseller depoya kopyalanmaz. Etkinlik.io’nun boş "varsayılan afiş"i
+ve açılamayan görseller yerine adın ilk harfi görünür. Davet kartında afiş kullanılmaz.
 
 ## Çalma listesi
 Spotify'da listeyi **herkese açık** ya da bağlantıyla paylaşılabilir yap, "Çalma listesi bağlantısını kopyala" de.
@@ -131,7 +127,7 @@ Seçimler her telefonda ayrı saklanır. Başlangıç ayarı: `config.js` → `s
 
 ## Uygulama bağlantıları
 Davet kartı, WhatsApp, Google Takvim, telefon takvimi (.ics), Google Haritalar, Apple Haritalar,
-konserlerde Spotify, filmlerde Letterboxd. Spotify dışında hesap bağlanmaz; ilgili uygulama ya da sayfa açılır.
+konserlerde Spotify, filmlerde Letterboxd. Hiçbir hesap bağlanmaz; ilgili uygulama ya da sayfa açılır.
 
 ## Anahtarlar (isteğe bağlı)
 | Ad | Nereden | Zorunlu mu |
@@ -140,7 +136,6 @@ konserlerde Spotify, filmlerde Letterboxd. Spotify dışında hesap bağlanmaz; 
 | `ETKINLIK_TOKEN` | etkinlik.io/yayinci-agi (ücretsiz, başvuru onayı gerekir) | Hayır. Mekân, ilçe ve bilet bağlantısı ekler |
 | `GOOGLE_MAPS_KEY` | Google Cloud: "Maps JavaScript API" ve "Places API (New)" | Hayır. Yoksa Google Haritalar arama bağlantıları çalışır |
 | `GOOGLE_MAP_ID` | Google Cloud, harita kimliği | Hayır |
-| `SPOTIFY_CLIENT_ID` (variable) | developer.spotify.com, Premium hesap | Hayır. Spotify bağlantısı |
 | `CALMA_LISTESI` (variable) | Spotify çalma listesi bağlantısı | Hayır. Hediye listesi |
 | `TMDB_TOKEN` | themoviedb.org (okuma erişim anahtarı) | Hayır. Vizyondaki filmler |
 | `IG_USER_ID`, `IG_TOKEN` | Meta geliştirici hesabı, profesyonel Instagram hesabı | Hayır. Mekânın son paylaşımı |
@@ -176,7 +171,7 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 
 ## Henüz olmayanlar
 - Gerçek anahtarlarla test edilmedi.
-- Spotify gerçek hesapla, davet kartının gönderimi gerçek telefonda denenmedi.
+- Spotify sekmesi, afişler ve davet kartının gönderimi gerçek telefonda denenmedi.
 - Hava durumu, bianet haberleri ve telefon bildirimi yayında henüz denenmedi.
 - Uyarılar anlık değil: haberler saat başı kontrol edilir ve GitHub geciktirebilir.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.

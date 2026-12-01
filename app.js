@@ -38,11 +38,11 @@
     document.body.append(k);
   }
 
-  const SP = window.BAN_SPOTIFY;
-  const sp = () => (SP?.hazir() ? SP.durum() : { bagli: false, sanatcilar: [], sorun: null });
-  const dinlenen = (e) => B.sanatciEslesmesi(e, sp().sanatcilar);
+  /* Sevilen sanatçılar elle eklenir; Spotify hesabı uygulamaya bağlanmaz. */
+  const dinlenen = (e) => B.sanatciEslesmesi(e, durum.sanatcilar);
   /* Başlık sanatçının adıysa ad ikinci kez yazılmaz. */
-  const dinlemeYazi = (e, s) => `Spotify’da ${s.takip ? 'takip ediyorsun' : 'dinliyorsun'}${B.sade(s.ad) === B.sade(e.ad) ? '' : ': ' + s.ad}`;
+  const dinlemeYazi = (e, s) => `Sevdiğin sanatçı${B.sade(s.ad) === B.sade(e.ad) ? '' : ': ' + s.ad}`;
+  const spotifyAra = (sorgu) => 'https://open.spotify.com/search/' + encodeURIComponent(sorgu);
 
   const depo = {
     al(k, v) { try { const x = localStorage.getItem('ban:' + k); return x ? JSON.parse(x) : v; } catch { return v; } },
@@ -57,6 +57,8 @@
     favori: new Set(depo.al('favori', [])),
     zevk: depo.al('zevk', {}),
     gidilen: depo.al('gidilen', []),
+    sanatcilar: [].concat(depo.al('sanatcilar', [])).filter((s) => typeof s?.ad === 'string'),
+    calmam: depo.al('calmam', ''),
     tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
     filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { favori: false, ara: '' }),
     mekanFiltre: '',
@@ -95,7 +97,6 @@
     pencereAc('Ayarlar', el('div', { class: 'menu' },
       oge('Tercihlerim', 'Sevdiğin türler ve ilçeler; öneriler buna göre gelir', tercihAc),
       oge('Uyarılar', 'Sabah hatırlatması ve gündem', uyariAc),
-      oge('Spotify', !SP?.hazir() ? 'Henüz kurulmadı' : sp().bagli ? 'Bağlı' : 'Dinlediğin sanatçılar öne çıksın', spotifyAc),
       oge('Renk', RENKLER[document.documentElement.dataset.renk]?.ad || '', renkAc),
       oge('Notu oku', 'Açılış notu', notGoster)));
   }
@@ -206,6 +207,19 @@
     depo.yaz('zevk', durum.zevk);
   }
 
+  /* Afişler kaynağın adresinden gösterilir; depoya kopyalanmaz. */
+  const afis = (e) => B.afisUrl(e.gorsel);
+  const afisResmi = (e, ozellik) => el('img', { src: afis(e), alt: '', decoding: 'async', referrerpolicy: 'no-referrer', onerror: (o) => o.target.remove(), ...ozellik });
+  /* Görsel yoksa ya da açılamazsa yerinde adın ilk harfi kalır; satırlar hizalı durur. */
+  const afisKutu = (e) => el('span', { class: 'afis-kutu', 'aria-hidden': 'true' },
+    (String(e.ad).match(/[\p{L}\p{N}]/u)?.[0] || '').toLocaleUpperCase('tr'), afis(e) ? afisResmi(e, { loading: 'lazy' }) : null);
+  /* Hiç görseli olmayan listede (örnek veri) yer ayrılmaz. */
+  let afisBakilan = null, afisliVeri = false;
+  const afisVar = () => {
+    if (afisBakilan !== durum.veri) { afisBakilan = durum.veri; afisliVeri = durum.veri.etkinlikler.some(afis); }
+    return afisliVeri;
+  };
+
   function satir(e, suren, nedenler, gunYazi, seanslar) {
     const kalp = el('button', { type: 'button', class: 'kalp', 'aria-label': 'Kaydet: ' + e.ad, 'aria-pressed': String(durum.favori.has(e.id)), onclick: () => {
       durum.favori.has(e.id) ? durum.favori.delete(e.id) : durum.favori.add(e.id);
@@ -222,13 +236,14 @@
     const bilgi = [e.kategori, e.ucretsiz === true ? 'Ücretsiz' : null,
       suren ? 'Devam ediyor' : (gecti(e) ? 'Başladı' : null)].filter(Boolean).join(' · ');
     const yer = yerYazi(e.mekan);
-    const afis = B.guvenliUrl(e.gorsel) && el('img', { class: 'kucuk', src: e.gorsel, alt: '', loading: 'lazy', onerror: (o) => o.target.remove() });
-    const saatYazi = suren || !e.saatVar ? '—' : B.saat(e.baslangic);
-    return el('li', { class: 'satir' + (!suren && gecti(e) ? ' gecti' : '') },
-      el('span', { class: 'saat' }, gunYazi ? [el('small', {}, gunYazi), saatYazi] : saatYazi),
+    const gorselli = afisVar();
+    const saatYazi = suren || !e.saatVar ? (gorselli ? null : '—') : B.saat(e.baslangic);
+    const saat = gunYazi || saatYazi ? el('span', { class: 'saat' }, gunYazi ? [el('small', {}, gunYazi), saatYazi] : saatYazi) : null;
+    return el('li', { class: 'satir' + (gorselli ? ' afisli' : '') + (!suren && gecti(e) ? ' gecti' : '') },
+      gorselli ? null : saat,
       el('button', { type: 'button', class: 'ac', onclick: () => detay(e) },
-        afis,
-        el('span', { class: 'ac-yazi' }, el('h3', {}, e.ad),
+        gorselli ? afisKutu(e) : null,
+        el('span', { class: 'ac-yazi' }, gorselli ? saat : null, el('h3', {}, e.ad),
           yer && el('span', { class: 'yer' }, yer),
           el('span', { class: 'alt-yazi' }, bilgi),
           seanslar?.length ? el('span', { class: 'alt-yazi' }, 'Diğer seanslar: ' + seanslar.join(', ')) : null,
@@ -371,7 +386,7 @@
       const yerler = gidilenYerler();
       /* Eşit puanlılar her gün farklı sırayla gelir. */
       const karisik = (e) => [...(g + e.id)].reduce((a, h) => (a * 31 + h.charCodeAt(0)) % 100003, 7);
-      return liste.map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac, sp().sanatcilar) }))
+      return liste.map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac, durum.sanatcilar) }))
         .sort((a, b) => b.puan - a.puan || karisik(a.e) - karisik(b.e));
     };
     let havuz = adaylar(bugun), yarin = false;
@@ -384,9 +399,11 @@
         el('button', { type: 'button', class: 'cip', 'aria-pressed': String(r === ruh), onclick: () => {
           depo.yaz('ruh', { gun: bugun, deger: r === ruh ? '' : r }); oneriSirasi = 0; yenile();
         } }, r))),
-      x ? el('div', { class: 'oneri' }, el('span', { class: 'saat' }, x.e.saatVar ? B.saat(x.e.baslangic) : '—'),
+      x ? el('div', { class: 'oneri' + (afis(x.e) ? ' afisli' : '') },
+        afis(x.e) ? afisKutu(x.e) : null,
+        afis(x.e) ? null : el('span', { class: 'saat' }, x.e.saatVar ? B.saat(x.e.baslangic) : '—'),
         el('h3', {}, x.e.ad),
-        el('span', { class: 'yer' }, (yarin ? 'Yarın. ' : '') + (yerYazi(x.e.mekan) || x.e.kategori)),
+        el('span', { class: 'yer' }, (yarin ? 'Yarın. ' : '') + (afis(x.e) && x.e.saatVar ? B.saat(x.e.baslangic) + ' · ' : '') + (yerYazi(x.e.mekan) || x.e.kategori)),
         el('span', { class: 'neden' }, x.nedenler.length ? x.nedenler.slice(0, 2).join(' · ') : 'Senin için bunu seçtim'),
         el('div', { class: 'sira' }, dugme('Ayrıntılar', () => detay(x.e), 'ana'),
           havuz.length > 1 && dugme('Başka öner', () => { oneriSirasi++; yenile(); })))
@@ -422,69 +439,100 @@
       el('div', { class: 'sira' }, REHBERLER.map(([ad, url]) => dis(ad, url, 'dugme')))];
   }
 
-  /* ---------- Spotify ---------- */
-  const SPOTIFY_SORUN = {
-    sure: 'Spotify bağlantısının süresi doldu. Yeniden bağla.',
-    izin: 'Bu Spotify hesabı uygulamanın izinli listesinde değil. Uygulamayı kuran kişi hesabın e-postasını eklemeli.',
-    yarim: 'Bağlantı tamamlanamadı. Uygulamayı tarayıcıda açıp tekrar dene.',
-    vazgecti: 'Spotify’da izin verilmedi. İstediğin zaman yeniden deneyebilirsin.',
-    baglanti: 'Spotify’a şu an ulaşılamadı. Biraz sonra tekrar dene.'
-  };
-  async function spotifyBagla() {
-    try {
-      if (await SP.baglan()) { depo.yaz('spotifyDaveti', null); pencere.close(); ciz(); ipucu('Örnek Spotify listesi bağlandı.'); }
-    } catch { alert2('Spotify', 'Bağlantı başlatılamadı. Tarayıcının depolamaya izin verdiğinden emin ol.'); }
-  }
-  function spotifyKes() {
-    SP.kes(); depo.yaz('spotifyDaveti', 'kapali'); pencere.close(); ciz(); ipucu('Spotify bağlantısı kesildi, bilgiler silindi.');
-  }
-  async function spotifyYenile(dugmesi) {
-    dugmesi.disabled = true; dugmesi.textContent = 'Güncelleniyor…';
-    const s = await SP.guncelle(true);
-    ciz();
-    /* Bu arada başka bir pencere açıldıysa ona dokunulmaz. */
-    if (pencere.open && $('pencere-baslik').textContent === 'Spotify') spotifyAc();
-    ipucu(s === 'tamam' || s === 'taze' ? 'Sanatçı listesi güncel.' : SPOTIFY_SORUN[s] || SPOTIFY_SORUN.baglanti);
-  }
-  function spotifyAc() {
-    if (!SP?.hazir()) return alert2('Spotify', 'Spotify bağlantısı henüz kurulmadı.');
-    const s = sp();
-    if (!s.bagli) return pencereAc('Spotify',
-      s.sorun ? el('p', { class: 'durum' }, SPOTIFY_SORUN[s.sorun] || SPOTIFY_SORUN.baglanti) : null,
-      el('p', { style: 'margin-top:10px' }, 'Dinlediğin ve takip ettiğin sanatçıların adı bir konserde geçiyorsa öne çıkar.'),
-      el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Yalnızca bu iki listeyi okur; çalmaz, değiştirmez. Bilgiler bu telefonda kalır.'),
-      ONIZLEME ? el('p', { class: 'alt-yazi' }, 'Önizlemede gerçek hesap bağlanmaz; örnek iki sanatçıyla gösterilir.') : null,
-      el('div', { class: 'sira' }, dugme('Spotify’ı bağla', spotifyBagla, 'ana')));
-    pencereAc('Spotify',
-      el('p', { style: 'margin-top:10px' }, `Bağlı${s.ornek ? ' (örnek)' : ''}. ${s.sanatcilar.length} sanatçıya bakılıyor.`),
-      s.sorun ? el('p', { class: 'durum' }, SPOTIFY_SORUN[s.sorun] || SPOTIFY_SORUN.baglanti) : null,
-      s.alindi ? el('p', { class: 'alt-yazi' }, `Son güncelleme: ${uzunGun(B.gun(s.alindi))} ${B.saat(s.alindi)}`) : null,
-      s.sanatcilar.length ? el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Örneğin: ' + s.sanatcilar.slice(0, 8).map((x) => x.ad).join(', ')) : null,
-      el('div', { class: 'sira' }, dugme('Şimdi güncelle', (o) => spotifyYenile(o.currentTarget), 'ana'), dugme('Bağlantıyı kes', spotifyKes, 'hayalet')),
-      el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'İzni Spotify tarafında da kaldırmak için: ', dis('hesabındaki uygulamalar', 'https://www.spotify.com/account/apps/')));
-  }
-
-  /* Bağlı değilse kısa bir davet; bağlıysa yedi günde adı geçen konserler ya da "eşleşme yok" bilgisi. */
-  function spotifyBolumu() {
-    if (!SP?.hazir()) return null;
-    const s = sp();
-    if (!s.bagli) {
-      if (!s.sorun && depo.al('spotifyDaveti', null) === 'kapali') return null;
-      return el('section', { class: 'spotify davet' }, el('h2', {}, 'Dinlediklerin sahnede mi?'),
-        el('p', {}, s.sorun ? SPOTIFY_SORUN[s.sorun] || SPOTIFY_SORUN.baglanti : 'Spotify’ı bağla, dinlediğin sanatçıların İstanbul konserleri öne çıksın.'),
-        el('div', { class: 'sira' }, dugme('Spotify’ı bağla', spotifyAc, 'ana'),
-          dugme('Şimdi değil', () => { depo.yaz('spotifyDaveti', 'kapali'); if (s.sorun) SP.kes(); ciz(); ipucu('Ayarlar’dan istediğin zaman bağlayabilirsin.'); }, 'hayalet')));
-    }
-    const bugun = B.gun(Date.now()), son = B.gunEkle(bugun, 6), gorulen = new Set();
-    const eslesen = durum.veri.etkinlikler.filter((e) => B.gun(e.baslangic) >= bugun && B.gun(e.baslangic) <= son && !gecti(e) && dinlenen(e))
+  /* ---------- Spotify sekmesi ---------- */
+  function sevilenKonserler(gunSayisi) {
+    const bugun = B.gun(Date.now()), son = gunSayisi ? B.gunEkle(bugun, gunSayisi - 1) : null, gorulen = new Set();
+    return durum.veri.etkinlikler.filter((e) => B.gun(e.baslangic) >= bugun && (!son || B.gun(e.baslangic) <= son) && !gecti(e) && dinlenen(e))
       .sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic))
       .filter((e) => { const k = B.sade(e.ad); if (gorulen.has(k)) return false; gorulen.add(k); return true; });
-    if (!eslesen.length) return el('p', { class: 'spotify-bos alt-yazi' }, s.sanatcilar.length
-      ? `Spotify bağlı: ${s.sanatcilar.length} sanatçıya bakıldı. Yedi günde başlayacak konserlerin adında geçen yok.`
-      : 'Spotify bağlı ama sanatçı listesi henüz boş. ', el('button', { type: 'button', class: 'metin-dugme', onclick: spotifyAc }, 'Spotify ayarı'));
-    return el('section', { class: 'sana spotify' }, el('h2', {}, 'Dinlediklerin sahnede'),
-      el('ul', { class: 'liste' }, eslesen.slice(0, 3).map((e) => satir(e, false, null, gunKisa(B.gun(e.baslangic))))),
-      el('p', { class: 'alt-yazi' }, `${s.ornek ? 'Örnek liste; gerçek hesap değil. ' : ''}Etkinlik adından eşleştirildi. Sanatçılar `, dis('Spotify', 'https://open.spotify.com'), '’dan.'));
+  }
+  const konserListesi = (liste) => el('ul', { class: 'liste' }, liste.map((e) => satir(e, false, null, gunKisa(B.gun(e.baslangic)))));
+
+  /* Ana ekranda yalnızca yedi gün içinde eşleşme varsa görünür. */
+  function sevilenBolumu() {
+    const liste = sevilenKonserler(7);
+    if (!liste.length) return null;
+    return el('section', { class: 'sana sevilen' }, el('h2', {}, 'Sevdiklerin sahnede'), konserListesi(liste.slice(0, 3)),
+      el('p', { class: 'alt-yazi' }, 'Etkinlik adından eşleştirildi. ',
+        el('button', { type: 'button', class: 'metin-dugme', onclick: () => sekmeAc('spotify') }, 'Sanatçılarım')));
+  }
+
+  function sanatciKaydet(liste) {
+    durum.sanatcilar = liste;
+    depo.yaz('sanatcilar', liste);
+    muzikCiz();
+  }
+  /* Virgülle birkaç ad birden yazılabilir. Alan temizlenebilecekse true döner. */
+  function sanatciEkle(metin) {
+    const adlar = String(metin).split(/[,;\n]/).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean);
+    if (!adlar.length) return false;
+    const eldeki = new Set(durum.sanatcilar.map((s) => B.sade(s.ad))), yeni = [];
+    let elenen = 0;
+    for (const ad of adlar) {
+      if (!B.eslesebilir(ad)) { elenen++; continue; }
+      const k = B.sade(ad);
+      if (!eldeki.has(k)) { eldeki.add(k); yeni.push({ ad }); }
+    }
+    if (!yeni.length) { ipucu(elenen ? 'Bu ad konser adlarında ayırt edilemiyor.' : 'Zaten listende.'); return !elenen; }
+    sanatciKaydet([...yeni, ...durum.sanatcilar].slice(0, 100));
+    const konserli = sevilenKonserler().some((e) => yeni.includes(dinlenen(e)));
+    ipucu(`${yeni.length === 1 ? yeni[0].ad : yeni.length + ' sanatçı'} eklendi.${konserli ? ' Konseri aşağıda.' : ''}${elenen ? ' Ayırt edilemeyen adlar atlandı.' : ''}`);
+    return true;
+  }
+
+  const yazAlani = (ozellik, gonder) => el('input', { autocomplete: 'off', enterkeyhint: 'done', ...ozellik,
+    onkeydown: (o) => { if (o.key === 'Enter' && !o.isComposing) { o.preventDefault(); gonder(); } } });
+
+  /* Bölümün iskeleti bir kez kurulur: yazılan metin ve çalan liste ekran yenilenince kaybolmaz. */
+  function muzikKur() {
+    const ekle = () => { if (sanatciEkle(girdi.value)) girdi.value = ''; girdi.focus(); };
+    const girdi = yazAlani({ type: 'text', id: 'sanatci-ad', placeholder: 'Örneğin Teoman', 'aria-labelledby': 'sanatci-baslik' }, ekle);
+    $('muzik').append(
+      el('div', { class: 'muzik-kart' }, el('h2', {}, 'Spotify hesabın'),
+        el('p', {}, 'Spotify kendi uygulamasında ya da sayfasında açılır. Giriş bilgin buraya gelmez.'),
+        el('div', { class: 'sira' }, dis('Spotify’ı aç', 'https://open.spotify.com/', 'dugme ana'))),
+      el('h2', { id: 'sanatci-baslik' }, 'Sevdiğin sanatçılar'),
+      el('p', { class: 'alt-yazi' }, 'Ekle; konseri listeye düşünce burada ve “Bugün”de öne çıkar. Virgülle birkaç ad yazabilirsin.'),
+      el('div', { class: 'ekle-satiri' }, girdi, dugme('Ekle', ekle, 'ana')),
+      el('ul', { id: 'sanatcilar', class: 'sanatcilar', 'aria-label': 'Eklediğin sanatçılar' }),
+      el('div', { id: 'sevilen-konserler' }),
+      el('div', { id: 'benim-listem' }));
+    listemCiz();
+  }
+  function muzikCiz() {
+    const kutu = $('muzik');
+    kutu.hidden = durum.sekme !== 'spotify';
+    if (kutu.hidden) return;
+    if (!kutu.childElementCount) muzikKur();
+    $('sanatcilar').replaceChildren(...durum.sanatcilar.map((s) => el('li', {}, dis(s.ad, spotifyAra(s.ad)),
+      el('button', { type: 'button', 'aria-label': 'Çıkar: ' + s.ad, onclick: () => {
+        sanatciKaydet(durum.sanatcilar.filter((x) => x !== s)); $('sanatci-ad').focus(); ipucu(`${s.ad} çıkarıldı.`);
+      } }, '×'))));
+    const konser = sevilenKonserler();
+    $('sevilen-konserler').replaceChildren(...(durum.sanatcilar.length ? [el('h2', {}, 'Sahnede'), konser.length
+      ? konserListesi(konser.slice(0, 10))
+      : el('p', { class: 'alt-yazi' }, 'Eklediklerinin yaklaşan konseri bu listede görünmüyor. Adı bir konser başlığında geçince burada çıkar.')] : []));
+  }
+
+  /* Kullanıcının kendi çalma listesi: bağlantı yapıştırılır, Spotify'ın oynatıcısı açılır. */
+  function listemCiz() {
+    const liste = B.spotifyListe(durum.calmam);
+    const sakla = (adres) => { durum.calmam = adres; depo.yaz('calmam', adres); listemCiz(); };
+    const baslik = el('h2', { id: 'liste-baslik' }, 'Çalma listen');
+    if (liste) return $('benim-listem').replaceChildren(baslik,
+      ONIZLEME ? el('p', { class: 'alt-yazi' }, 'Listen kaydedildi. Önizlemede oynatıcı açılmaz; yayında burada görünür.')
+        : el('iframe', { src: liste.gomme, title: 'Çalma listen', height: '352', loading: 'lazy', allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture' }),
+      el('div', { class: 'sira' }, dis('Spotify’da aç', liste.url, 'dugme'), dugme('Listeyi değiştir', () => { sakla(''); $('liste-adresi').focus(); }, 'hayalet')));
+    const uyari = el('p', { class: 'durum', role: 'alert', hidden: true }, 'Bu bir çalma listesi bağlantısı değil. open.spotify.com adresli liste bağlantısını yapıştır.');
+    const ekle = () => {
+      const yeni = B.spotifyListe(girdi.value);
+      if (!yeni) { uyari.hidden = false; return girdi.focus(); }
+      sakla(yeni.url); ipucu('Çalma listen eklendi.');
+    };
+    const girdi = yazAlani({ type: 'url', id: 'liste-adresi', placeholder: 'Liste bağlantısını yapıştır', 'aria-labelledby': 'liste-baslik' }, ekle);
+    $('benim-listem').replaceChildren(baslik,
+      el('p', { class: 'alt-yazi' }, 'Spotify’da listeni aç, “Paylaş” menüsünden bağlantıyı kopyala ve buraya yapıştır.'),
+      el('div', { class: 'ekle-satiri' }, girdi, dugme('Ekle', ekle, 'ana')), uyari);
   }
 
   /* Hediye çalma listesi manzaradaki düğmeyle açılır. Ayrı bir bölümde durur; ekran yenilenince müzik kesilmez. */
@@ -660,7 +708,7 @@
     for (const k of Object.values(durum.zevk)) sayac[k] = (sayac[k] || 0) + 1;
     const gorulen = new Set();
     return liste.filter((e) => !gecti(e))
-      .map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac, sp().sanatcilar) }))
+      .map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac, durum.sanatcilar) }))
       .filter((x) => x.puan >= 2)
       .sort((a, b) => b.puan - a.puan || new Date(a.e.baslangic) - new Date(b.e.baslangic))
       .filter(({ e }) => { const k = B.sade(e.ad); if (gorulen.has(k)) return false; gorulen.add(k); return true; })
@@ -773,7 +821,7 @@
     }
     const f = durum.filtre;
     const suzulu = f.ara || f.kategori || f.yaka || f.ilce || f.mekan || f.ucretsiz;
-    const yan = hafta || suzulu ? [] : [gundemKarti(), spotifyBolumu(), tercihDaveti()].filter(Boolean);
+    const yan = hafta || suzulu ? [] : [gundemKarti(), sevilenBolumu(), tercihDaveti()].filter(Boolean);
     kutu.replaceChildren(...parca.filter(Boolean));
     if (!yan.length) return;
     /* Yan kartlar ilk zaman dilimi bitince, ikinci başlıktan önce durur. */
@@ -883,8 +931,8 @@
       grup('Takvime ekle', dis('Google Takvim', takvimUrl(e), 'dugme'), dugme('Telefon takvimi', () => { icsIndir(e); ipucu(ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası indirildi.'); })),
       yerVar ? grup('Yol tarifi', dis('Google Haritalar', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', destination: tamAdres(m) }), 'dugme'),
         dis('Apple Haritalar', 'https://maps.apple.com/?' + new URLSearchParams({ daddr: hedef }), 'dugme')) : null,
-      e.kategori === 'Konser' || sanatci ? grup('Önce dinle', dis(sanatci?.url ? `Spotify’da ${sanatci.ad}` : 'Spotify’da ara',
-        sanatci?.url && B.guvenliUrl(sanatci.url) || 'https://open.spotify.com/search/' + encodeURIComponent(konu), 'dugme')) : null,
+      e.kategori === 'Konser' || sanatci ? grup('Önce dinle', dis(sanatci ? `Spotify’da ${sanatci.ad}` : 'Spotify’da ara',
+        spotifyAra(sanatci ? sanatci.ad : konu), 'dugme')) : null,
       e.kategori === 'Film' ? grup('Filme bak', dis('Letterboxd’da ara', 'https://letterboxd.com/search/' + encodeURIComponent(konu) + '/', 'dugme')) : null);
   }
 
@@ -1031,7 +1079,7 @@
       el('p', {}, `${tarihYazi(e)} · ${e.kategori}`),
       seans.length ? el('div', { class: 'sira', role: 'group', 'aria-label': 'Aynı günün diğer seansları' }, el('span', { class: 'alt-yazi' }, 'Diğer seanslar'),
         seans.map((x) => dugme(B.saat(x.baslangic), () => detay(x)))) : null,
-      B.guvenliUrl(e.gorsel) && el('img', { class: 'afis', src: e.gorsel, alt: '', onerror: (o) => o.target.remove() }),
+      afis(e) ? afisResmi(e, { class: 'afis' }) : null,
       sanatci ? el('p', { class: 'neden' }, dinlemeYazi(e, sanatci)) : null,
       bilgiKutusu(e),
       biletBolumu(e),
@@ -1248,9 +1296,10 @@
     document.querySelectorAll('[data-sekme]').forEach((b) => b.dataset.sekme === durum.sekme ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     $('karsilama').replaceChildren(...(durum.sekme === 'bugun' ? [manzaraKarti(), oneriBolumu()].filter(Boolean) : []));
     calmaCiz();
+    muzikCiz();
     $('gundem').hidden = durum.sekme !== 'gundem';
     if (durum.sekme === 'gundem') { gundemCiz(); haberleriGorduSay(); }
-    const gorunum = durum.sekme === 'mekanlar' ? mekanGorunumu() : durum.sekme === 'gundem' ? [] : etkinlikGorunumu();
+    const gorunum = durum.sekme === 'mekanlar' ? mekanGorunumu() : ['gundem', 'spotify'].includes(durum.sekme) ? [] : etkinlikGorunumu();
     $('ana').replaceChildren(...gorunum.flat(Infinity).filter(Boolean));
     sonuclariCiz();
     if (odak) $(odak)?.focus();
@@ -1278,7 +1327,6 @@
   yukle().then(() => {
     $('tarih').textContent = uzunGun(B.gun(Date.now()));
     ciz(); altBilgi(); havaYukle(); canliUyari();
-    spotifyBaslat();
     const gelen = location.hash.startsWith('#liste=') ? location.hash : '';
     if (gelen) {
       history.replaceState(null, '', location.pathname);
@@ -1290,20 +1338,6 @@
     /* Açık kalan uygulamada yeni haber ve hava: ekran yalnızca veri ya da gün değiştiyse yeniden çizilir. */
     if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true); }, 5 * 60e3);
   });
-  async function spotifyBaslat() {
-    if (!SP?.hazir()) return;
-    const donen = await SP.donus();
-    if (donen === 'tamam') { ciz(); return ipucu(`Spotify bağlandı: ${sp().sanatcilar.length} sanatçı.`); }
-    if (donen) {
-      ciz();
-      const bildirim = () => alert2('Spotify', SPOTIFY_SORUN[donen] || SPOTIFY_SORUN.baglanti);
-      /* Açılış notu ekrandaysa üzerine yazılmaz; kapanınca söylenir. */
-      return pencere.open ? pencere.addEventListener('close', () => setTimeout(bildirim), { once: true }) : bildirim();
-    }
-    const once = JSON.stringify(sp());
-    await SP.guncelle(false);
-    if (JSON.stringify(sp()) !== once && !pencere.open) ciz();
-  }
   let sonYenileme = Date.now(), cizilenGun = B.gun(Date.now());
   async function yukleYenile(sessiz = false) {
     if (Date.now() - sonYenileme < 10 * 60e3) return;
@@ -1313,7 +1347,7 @@
     if (!sessiz || durum.veri.uretildi !== onceki || cizilenGun !== B.gun(Date.now())) {
       cizilenGun = B.gun(Date.now()); $('tarih').textContent = uzunGun(cizilenGun); ciz(); altBilgi();
     }
-    havaYukle(); canliUyari(); spotifyBaslat();
+    havaYukle(); canliUyari();
   }
 
   if (!ONIZLEME && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

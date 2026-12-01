@@ -15,8 +15,6 @@ window.BAN_CONFIG = {
   renk: 'uclu',
   /* Hediye çalma listesi: Spotify'da "Paylaş > Çalma listesi bağlantısını kopyala" ile alınan adres. Boşsa bölüm görünmez. */
   calmaListesi: { baslik: 'Sana bir liste', adres: '' },
-  /* Spotify uygulama kimliği (Client ID). Elle yazma; yayın ayarı ekler (README). Boşsa Spotify bağlantısı kapalıdır. */
-  spotifyKimlik: '',
   googleMapsKey: '',
   haritaId: 'DEMO_MAP_ID'
 };

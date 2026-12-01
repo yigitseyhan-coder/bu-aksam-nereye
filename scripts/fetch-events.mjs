@@ -39,7 +39,7 @@ export function tmDonustur(e) {
     id: 'tm-' + e.id, kaynak: 'Ticketmaster', ad: e.name, baslangic, saatVar,
     bitis: e.dates?.end?.dateTime || null, hamKategori: ham, kategori: B.kategoriBul(ham, e.name),
     mekan: { ad: v.name || null, semt: null, ilce: null, il: v.city?.name || null, adres: v.address?.line1 || null, lat: sayi(v.location?.latitude), lng: sayi(v.location?.longitude) },
-    url, biletUrl: url, gorsel: gorsel?.url || null, ucretsiz: null
+    url, biletUrl: url, gorsel: B.afisUrl(gorsel?.url), ucretsiz: null
   };
 }
 
@@ -72,7 +72,7 @@ export function etkinlikDonustur(e) {
     bitis: tarih(e.end_r001),
     hamKategori: [...ham, ...etiketler.filter((t) => /çocuk|cocuk|kids/i.test(t))], kategori: B.kategoriBul(ham, e.name),
     mekan: etkinlikMekani(e),
-    url: B.guvenliUrl(e.url), biletUrl: B.guvenliUrl(e.ticket_url), gorsel: B.guvenliUrl(e.poster_url),
+    url: B.guvenliUrl(e.url), biletUrl: B.guvenliUrl(e.ticket_url), gorsel: B.afisUrl(e.poster_url),
     ucretsiz: typeof e.is_free === 'boolean' ? e.is_free : null
   };
 }
@@ -147,7 +147,7 @@ export function rssAyikla(xml) {
       id: 'eio-' + kimlik, kaynak: 'Etkinlik.io', ad, baslangic, saatVar: B.saat(baslangic) !== '23:59', bitis: null,
       hamKategori: ham, kategori: B.kategoriBul(ham, ad),
       mekan: { ad: null, semt: null, lat: null, lng: null }, url, biletUrl: null,
-      gorsel: B.guvenliUrl(xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])), ucretsiz: null
+      gorsel: B.afisUrl(xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])), ucretsiz: null
     };
   }).filter(Boolean);
 }

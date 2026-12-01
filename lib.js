@@ -108,7 +108,13 @@
     catch { return null; }
   }
 
-  /* Etkinlik adında dinlenen bir sanatçı geçiyor mu? Yalnızca konser ve festivallerde bakılır.
+  /* Gösterilecek afiş: yalnızca https; kaynağın boş "varsayılan afiş" görseli sayılmaz. */
+  function afisUrl(u) {
+    const x = guvenliUrl(u);
+    return x && x.startsWith('https://') && !x.includes('/VarsayilanAfisler/') ? x : null;
+  }
+
+  /* Etkinlik adında sevilen bir sanatçı geçiyor mu? Yalnızca konser ve festivallerde bakılır.
      Tek kelimelik adlar başlığın bir bölümünün tamamı olmalı ("Duman Konseri" olur, "Duman Altında" olmaz). */
   const GENEL_ADLAR = new Set('dj live konser gece band muzik istanbul jazz caz pop rock akustik festival sahne party parti trio duo project orkestra koro sunar yeni'.split(' '));
   /* Anma ve yorum geceleri sanatçının kendisi sayılmaz. */
@@ -116,6 +122,8 @@
   const AD_ARDI = /^(konseri|live|akustik|harbiye|acikhava|yilbasi|yeni yil|istanbul|\d+ yil|(la|le) yilbasi)( |$)/;
   const adOnbellegi = new WeakMap();
   const sadeAd = (s) => { let n = adOnbellegi.get(s); if (n === undefined) adOnbellegi.set(s, n = sade(s.ad)); return n; };
+  /* Çok kısa ya da genel adlar ("DJ", "Caz") başlıklarda sanatçıyı ayırt edemez. */
+  const eslesebilir = (ad) => { const n = sade(ad); return n.length >= 3 && !GENEL_ADLAR.has(n); };
   function sanatciEslesmesi(e, sanatcilar) {
     if (!sanatcilar?.length || !['Konser', 'Festival'].includes(e?.kategori)) return null;
     const ad = ` ${sade(e.ad)} `;
@@ -123,7 +131,7 @@
     const bolumler = String(e.ad).split(/\s+[-–—]\s*|[-–—]\s+|[:|,&+/()@]/).map(sade).filter(Boolean);
     return sanatcilar.find((s) => {
       const n = sadeAd(s);
-      if (n.length < 3 || GENEL_ADLAR.has(n)) return false;
+      if (!eslesebilir(s.ad)) return false;
       if (n.includes(' ')) {
         const yer = ad.indexOf(` ${n} `);
         /* "Cem Karaca Kültür Merkezi" mekân adıdır; "… Gecesi" başkasının programıdır. */
@@ -145,7 +153,7 @@
     return m ? { url: `https://open.spotify.com/playlist/${m[1]}`, gomme: `https://open.spotify.com/embed/playlist/${m[1]}` } : null;
   }
 
-  /* "Sana göre" puanı: Spotify, tercihler, gidilen yerler ve kaydedilen türler. Nedenleri de döndürür. */
+  /* "Sana göre" puanı: sevilen sanatçılar, tercihler, gidilen yerler ve kaydedilen türler. Nedenleri de döndürür. */
   function oneri(e, tercih = {}, gidilen = [], zevk = {}, sanatcilar = []) {
     let puan = 0;
     const nedenler = [];
@@ -154,7 +162,7 @@
     const bolgeler = [yer.ilce, yer.semt].map(sade).filter(Boolean);
 
     const sanatci = sanatciEslesmesi(e, sanatcilar);
-    if (sanatci) ekle(6, `Spotify’da ${sanatci.takip ? 'takip ediyorsun' : 'dinliyorsun'}${sade(sanatci.ad) === sade(e.ad) ? '' : ': ' + sanatci.ad}`);
+    if (sanatci) ekle(6, `Sevdiğin sanatçı${sade(sanatci.ad) === sade(e.ad) ? '' : ': ' + sanatci.ad}`);
 
     const ayni = yer.ad && gidilen.find((m) => sade(m.ad) === sade(yer.ad));
     const yakin = !ayni && gidilen.find((m) => { const km = mesafeKm(yer, m); return km != null && km <= 1.2; });
@@ -231,5 +239,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { sanatciEslesmesi, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  g.BAN = { sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);

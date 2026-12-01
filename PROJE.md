@@ -17,7 +17,7 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 
 Çocuk etkinlikleri gösterilmeyecek: çocuk/aile kategorilerini ve "çocuk, bebek, kids, ebeveyn" gibi anahtar kelimeleri ele. Elenenler bir kayıt dosyasına yazılsın ki yanlış eleme kontrol edilebilsin.
 
-7. **Spotify** (isteğe bağlı): kullanıcının kendi hesabı (PKCE, gizli anahtar yok). Dinlenen sanatçı konser adında geçerse öne çıkar.
+7. **Spotify sekmesi**: hesap bağlanmaz. Spotify açılır; sevilen sanatçılar elle eklenir ve konserleri öne çıkar; kendi çalma listesi gömülür. Etkinlik afişleri kaynağın adresinden gösterilir.
 8. **Hediye çalma listesi** ve **davet kartı** (hikâye boyutunda görsel).
 
 ## 3. Veri kaynakları
