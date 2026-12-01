@@ -242,3 +242,162 @@ test('bildirim gizli konu olmadan gönderilmez', async () => {
     assert.equal(giden[0][1].topic, 'deneme-konusu-123456');
   } finally { globalThis.fetch = gercek; }
 });
+
+test('Spotify eşleşmesi: yalnızca konserde, tam adla', () => {
+  const s = [{ ad: 'Duman' }, { ad: 'Levent Yüksel', takip: true }, { ad: 'Moğollar' }, { ad: 'Madrigal' }, { ad: 'DJ' }];
+  const bak = (ad, kategori = 'Konser') => B.sanatciEslesmesi({ ad, kategori }, s)?.ad || null;
+  assert.equal(bak('Duman Konseri'), 'Duman');
+  assert.equal(bak('Duman'), 'Duman');
+  assert.equal(bak('Duman Altında Bir Gece'), null);
+  assert.equal(bak('LEVENT YÜKSEL - Akustik'), 'Levent Yüksel');
+  assert.equal(bak('Alternatif Pazar- Moğollar 60. Yıl'), 'Moğollar');
+  assert.equal(bak('Yeni Yıl Kasabası: Madrigal - Od Band'), 'Madrigal');
+  assert.equal(bak('Levent Yüksel Şarkıları'), null);
+  assert.equal(bak('Duman Tribute Night'), null);
+  assert.equal(bak('Duman', 'Sahne'), null);
+  assert.equal(bak('Geçmişten Günümüze Pop - DJ Can Giray'), null);
+  assert.equal(B.sanatciEslesmesi({ ad: 'Duman', kategori: 'Konser' }, []), null);
+  for (const ad of ['Duman Harbiye Konseri', 'Duman Açıkhava Konseri', 'Duman Yılbaşı Konseri', 'Duman Yeni Yıl Konseri', 'Duman @ Volkswagen Arena', 'Duman İstanbul', 'Duman’la Yılbaşı'])
+    assert.equal(bak(ad), 'Duman', ad);
+  for (const ad of ['Levent Yüksel Şarkılarıyla Bir Gece', 'Levent Yüksel Gecesi - Ayşe Yılmaz', 'Levent Yüksel Anma Konseri', 'Levent Yüksel’i Anıyoruz', 'Levent Yüksel Türküleri',
+    'Levent Yüksel’e Saygı Gecesi', 'Levent Yüksel Tributes by Echoes', 'The Music of Levent Yüksel', 'Levent Yüksel Kültür Merkezi Yeni Yıl Konseri'])
+    assert.equal(bak(ad), null, ad);
+});
+
+test('Spotify eşleşmesi öneriyi öne alır ve nedenini yazar', () => {
+  const o = B.oneri({ ad: 'Duman Konseri', kategori: 'Konser', mekan: {} }, {}, [], {}, [{ ad: 'Duman' }]);
+  assert.ok(o.puan >= 6);
+  assert.match(o.nedenler[0], /dinliyorsun: Duman/);
+  assert.equal(B.oneri({ ad: 'Duman', kategori: 'Konser', mekan: {} }, {}, [], {}, [{ ad: 'Duman' }]).nedenler[0], 'Spotify’da dinliyorsun');
+  assert.equal(B.oneri({ ad: 'Duman', kategori: 'Konser', mekan: {} }, {}, [], {}).puan, 0);
+});
+
+test('bilet araması satıcıyla sınırlıdır ve ay ekini atar', () => {
+  assert.equal(B.aramaAdi('Dansın Ritmi - Aralık Ayı Etkinlikleri'), 'Dansın Ritmi');
+  assert.equal(B.aramaAdi('Bu Gece Boğazdayız - Aralık'), 'Bu Gece Boğazdayız');
+  assert.equal(B.aramaAdi('Can Güngör - Elektrikli Tam Kadro'), 'Can Güngör - Elektrikli Tam Kadro');
+  const a = B.biletAramalari('Tanita "T" Tikaram');
+  assert.deepEqual(a.map((x) => x.satici), ['Biletix', 'Passo']);
+  assert.equal(new URL(a[0].url).hostname, 'www.google.com');
+  assert.equal(new URL(a[0].url).searchParams.get('q'), 'site:biletix.com Tanita T Tikaram');
+  assert.match(new URL(a[1].url).searchParams.get('q'), /^site:passo\.com\.tr /);
+});
+
+test('çalma listesi yalnızca Spotify bağlantısından okunur', () => {
+  const id = '37i9dQZF1DXcBWIGoYBM5M';
+  assert.deepEqual(B.spotifyListe(`https://open.spotify.com/intl-tr/playlist/${id}?si=abc`),
+    { url: `https://open.spotify.com/playlist/${id}`, gomme: `https://open.spotify.com/embed/playlist/${id}` });
+  for (const kotu of ['', 'https://example.com/playlist/' + id, 'http://open.spotify.com/playlist/' + id, 'https://open.spotify.com/track/' + id, 'javascript:alert(1)'])
+    assert.equal(B.spotifyListe(kotu), null, kotu);
+});
+
+/* spotify.js tarayıcı nesneleriyle, sahte yanıtlarla denenir. Gerçek Spotify'a istek gitmez. */
+async function spotifyKur(yanitla) {
+  const depo = new Map(), istekler = [];
+  const ortam = {
+    BAN_CONFIG: { spotifyKimlik: 'a'.repeat(32) }, BAN: B, crypto: globalThis.crypto, btoa, TextEncoder,
+    localStorage: { getItem: (k) => depo.get(k) ?? null, setItem: (k, v) => depo.set(k, v), removeItem: (k) => depo.delete(k) },
+    location: { origin: 'https://ornek.github.io', pathname: '/uygulama/', search: '', hash: '', assign(u) { this.giden = u; } },
+    history: { replaceState() { ortam.location.search = ''; } },
+    fetch: async (u, o) => { istekler.push([String(u), o]); const [kod, govde] = yanitla(String(u), o); return { ok: kod < 300, status: kod, json: async () => govde }; }
+  };
+  const kod = await readFile(new URL('../spotify.js', import.meta.url), 'utf8');
+  new Function('globalThis', kod)(ortam);
+  return { S: ortam.BAN_SPOTIFY, ortam, depo, istekler };
+}
+const spotifyYanit = (u) => u.includes('/api/token') ? [200, { access_token: 'e1', refresh_token: 'y1', expires_in: 3600 }]
+  : u.includes('/me/top/') ? [200, { items: [{ id: '1', name: 'Duman', external_urls: { spotify: 'https://open.spotify.com/artist/1' } }] }]
+    : [200, { artists: { items: [{ id: '1', name: 'Duman' }, { id: '2', name: 'Moğollar' }], cursors: { after: null } } }];
+
+test('Spotify girişi: PKCE adresi, dönüş, sanatçılar ve bağlantıyı kesme', async () => {
+  const { S, ortam, depo, istekler } = await spotifyKur(spotifyYanit);
+  assert.equal(S.hazir(), true);
+  assert.equal(await S.donus(), null);
+  await S.baglan();
+  const giden = new URL(ortam.location.giden), p = giden.searchParams;
+  assert.equal(giden.origin + giden.pathname, 'https://accounts.spotify.com/authorize');
+  assert.equal(p.get('redirect_uri'), 'https://ornek.github.io/uygulama/');
+  assert.equal(p.get('code_challenge_method'), 'S256');
+  assert.equal(p.get('scope'), 'user-top-read user-follow-read');
+  assert.equal(p.has('client_secret'), false);
+  ortam.location.search = `?code=abc&state=${p.get('state')}`;
+  assert.equal(await S.donus(), 'tamam');
+  assert.equal(ortam.location.search, '');
+  const d = S.durum();
+  assert.equal(d.bagli, true);
+  assert.deepEqual(d.sanatcilar.map((x) => [x.ad, x.takip]), [['Duman', false], ['Moğollar', true]]);
+  assert.match(String(istekler[0][1].body), /code_verifier=/);
+  S.kes();
+  assert.equal(S.durum().bagli, false);
+  assert.equal(depo.size, 0);
+});
+
+test('Spotify: yanlış işaretli dönüş yok sayılır, izin reddi bildirilir', async () => {
+  const { S, ortam, istekler } = await spotifyKur(spotifyYanit);
+  await S.baglan();
+  ortam.location.search = '?code=abc&state=baskasi';
+  assert.equal(await S.donus(), 'yarim');
+  assert.equal(istekler.length, 0);
+  await S.baglan();
+  ortam.location.search = `?error=access_denied&state=${new URL(ortam.location.giden).searchParams.get('state')}`;
+  assert.equal(await S.donus(), 'vazgecti');
+  assert.equal(S.durum().bagli, false);
+});
+
+test('Spotify: süresi dolan giriş kopar, geçici hatada liste kalır, listede olmayan hesap bildirilir', async () => {
+  let kip = 'iyi';
+  const { S, ortam, depo } = await spotifyKur((u) => kip === 'iyi' ? spotifyYanit(u)
+    : kip === 'kopuk' ? [500, {}] : kip === 'sure' ? [400, { error: 'invalid_grant' }] : [403, {}]);
+  const baglan = async () => { kip = 'iyi'; await S.baglan(); ortam.location.search = `?code=abc&state=${new URL(ortam.location.giden).searchParams.get('state')}`; await S.donus(); };
+  await baglan();
+  kip = 'kopuk';
+  assert.equal(await S.guncelle(true), 'baglanti');
+  assert.equal(S.durum().bagli, true);
+  assert.equal(S.durum().sanatcilar.length, 2);
+  const kayit = JSON.parse(depo.get('ban:spotify'));
+  depo.set('ban:spotify', JSON.stringify({ ...kayit, bitis: 0 }));
+  kip = 'sure';
+  assert.equal(await S.guncelle(true), 'sure');
+  assert.deepEqual([S.durum().bagli, S.durum().sorun], [false, 'sure']);
+  await baglan();
+  kip = 'yasak';
+  assert.equal(await S.guncelle(true), 'izin');
+  assert.equal(S.durum().bagli, false);
+});
+
+test('Spotify: güncelleme sürerken bağlantı kesilirse iz kalmaz', async () => {
+  let ac;
+  const kapi = new Promise((t) => { ac = t; });
+  let beklet = false;
+  const { S, ortam, depo, istekler } = await spotifyKur(spotifyYanit);
+  await S.baglan();
+  ortam.location.search = `?code=abc&state=${new URL(ortam.location.giden).searchParams.get('state')}`;
+  await S.donus();
+  const asil = ortam.fetch;
+  ortam.fetch = async (u, o) => { if (beklet) await kapi; return asil(u, o); };
+  beklet = true;
+  const soz = S.guncelle(true);
+  S.kes(); ac();
+  assert.equal(await soz, 'yok');
+  assert.equal(depo.size, 0);
+  assert.equal(istekler.some(([, o]) => String(o?.body).includes('refresh_token=undefined')), false);
+});
+
+test('derleme Spotify kimliğini ve listeyi yalnızca dist içine yazar', async () => {
+  const kok = new URL('..', import.meta.url);
+  const once = await readFile(new URL('config.js', kok), 'utf8');
+  const { execFileSync } = await import('node:child_process');
+  const kopya = await mkdtemp(path.join(os.tmpdir(), 'ban-derle-'));
+  const { cp } = await import('node:fs/promises');
+  const { fileURLToPath } = await import('node:url');
+  await cp(fileURLToPath(kok), kopya, { recursive: true, filter: (k) => !/(\.env$|\.git$|node_modules)/.test(k) });
+  execFileSync(process.execPath, [path.join(kopya, 'scripts', 'build.mjs')], { env: { ...process.env, SPOTIFY_CLIENT_ID: 'b'.repeat(32), CALMA_LISTESI: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M' } });
+  const cikti = await readFile(path.join(kopya, 'dist', 'config.js'), 'utf8');
+  const ortam = {}; new Function('window', cikti)(ortam);
+  assert.equal(ortam.BAN_CONFIG.spotifyKimlik, 'b'.repeat(32));
+  assert.equal(ortam.BAN_CONFIG.calmaListesi.baslik, 'Sana bir liste');
+  assert.ok(B.spotifyListe(ortam.BAN_CONFIG.calmaListesi.adres));
+  assert.ok(existsSync(path.join(kopya, 'dist', 'spotify.js')));
+  assert.equal(await readFile(new URL('config.js', kok), 'utf8'), once);
+  await rm(kopya, { recursive: true, force: true });
+});

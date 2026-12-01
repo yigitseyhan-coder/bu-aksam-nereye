@@ -1,5 +1,5 @@
 /* Önce ağ: güncel veri gösterilir; bağlantı yoksa son kopya açılır. Google istekleri saklanmaz. */
-const KASA = 'ban-v1';
+const KASA = 'ban-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (o) => o.waitUntil(
   caches.keys().then((a) => Promise.all(a.filter((k) => k !== KASA).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
@@ -10,7 +10,8 @@ self.addEventListener('fetch', (o) => {
     const kasa = await caches.open(KASA);
     try {
       const yanit = await fetch(o.request);
-      if (yanit.ok) await kasa.put(o.request, yanit.clone());
+      /* Spotify dönüş adresindeki tek kullanımlık kod saklanmaz. */
+      if (yanit.ok && !u.searchParams.has('code') && !u.searchParams.has('state')) await kasa.put(o.request, yanit.clone());
       return yanit;
     } catch (h) {
       const eski = await kasa.match(o.request, { ignoreSearch: true });

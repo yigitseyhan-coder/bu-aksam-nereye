@@ -17,6 +17,9 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 
 Çocuk etkinlikleri gösterilmeyecek: çocuk/aile kategorilerini ve "çocuk, bebek, kids, ebeveyn" gibi anahtar kelimeleri ele. Elenenler bir kayıt dosyasına yazılsın ki yanlış eleme kontrol edilebilsin.
 
+7. **Spotify** (isteğe bağlı): kullanıcının kendi hesabı (PKCE, gizli anahtar yok). Dinlenen sanatçı konser adında geçerse öne çıkar.
+8. **Hediye çalma listesi** ve **davet kartı** (hikâye boyutunda görsel).
+
 ## 3. Veri kaynakları
 
 ### Etkinlikler (yalnızca resmi API veya izinli erişim)
@@ -47,7 +50,7 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 - Aynı etkinlik iki kaynaktan gelirse (ad + mekân + saat) tek kart göster.
 - Saat dilimi: Europe/Istanbul.
 - Her ekranda "son güncelleme" zamanı görünsün. Kaynak hata verirse eski veriyi güncelmiş gibi gösterme, uyar.
-- Bilet bağlantısı uydurma; yalnızca kaynağın döndürdüğü URL'yi kullan.
+- Bilet bağlantısı uydurma; "Bilet al" yalnızca kaynağın döndürdüğü URL'dir. Biletix/Passo düğmeleri açıkça "ara" diye yazılır.
 - Her kaynağın kullanım koşullarını (saklama süresi, atıf) kod yazmadan önce kontrol et.
 - İki kişinin ortak liste düzenlemesi 3. aşamada küçük bir ortak veritabanıyla eklensin.
 

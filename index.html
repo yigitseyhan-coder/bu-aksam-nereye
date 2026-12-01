@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bugün Nereye?</title>
+<meta name="description" content="İstanbul’da bugün ne var: konser, sahne, sergi; Kadıköy havası ve gündem.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Bugün nereye?">
+<meta property="og:description" content="İstanbul’da bugün ne var: konser, sahne, sergi; Kadıköy havası ve gündem.">
+<meta property="og:url" content="https://yigitseyhan-coder.github.io/bu-aksam-nereye/">
+<meta property="og:image" content="https://yigitseyhan-coder.github.io/bu-aksam-nereye/icons/onizleme.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#6a1036">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -21,8 +31,9 @@
     <button type="button" class="yuvarlak" id="ayar-ac" aria-label="Ayarlar"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </div>
 </header>
-<div id="karsilama"></div>
 <p id="durum" class="durum" role="status" hidden></p>
+<div id="karsilama"></div>
+<section id="calma" aria-label="Çalma listesi" hidden></section>
 <section id="gundem" aria-label="Gündem" hidden></section>
 <main id="ana"></main>
 <footer id="alt"></footer>
@@ -33,10 +44,12 @@
   <button type="button" data-sekme="mekanlar"><span class="simge-kap"><svg class="simge-cizgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span>Mekânlar</span></button>
 </nav>
 <dialog id="pencere" aria-labelledby="pencere-baslik"><div id="pencere-ic"></div></dialog>
+<p id="ipucu" role="status"></p>
 <script src="config.js"></script>
 <script src="lib.js"></script>
 <script src="manzara.js"></script>
 <script src="sample.js"></script>
+<script src="spotify.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
