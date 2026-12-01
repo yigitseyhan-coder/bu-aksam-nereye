@@ -62,11 +62,29 @@ test('Ticketmaster dönüşümü', () => {
 });
 
 test('Etkinlik.io dönüşümü', () => {
-  const e = etkinlikDonustur({ id: 5, name: 'Oyun', start: '2026-12-01 20:00:00', category: { name: 'Tiyatro' }, venue: { name: 'Sahne', district: { name: 'Kadıköy' }, lat: '40.99', lng: '29.02' }, is_free: false, ticket_url: 'javascript:x' });
+  const kayit = { id: 5, name: 'Oyun', start: '2026-12-01T20:00:00+0300', start_r001: '2026-12-01T17:00:00+00:00', end: '2026-12-01T22:00:00+0300', end_r001: null,
+    category: { name: 'Tiyatro' }, is_free: false, ticket_url: 'javascript:x', venue_type: 'VENUE',
+    venue_data: { name: 'Sahne', lat: '40.99', lng: '29.02', city: { name: 'İstanbul' }, district: { name: 'Kadıköy' }, neighborhood: { name: 'Moda' }, address: 'Adres 1' } };
+  const e = etkinlikDonustur(kayit);
   assert.equal(e.kategori, 'Sahne');
-  assert.equal(e.mekan.semt, 'Kadıköy');
-  assert.equal(e.baslangic, '2026-12-01T20:00:00+03:00');
+  assert.deepEqual(e.mekan, { ad: 'Sahne', semt: 'Moda', ilce: 'Kadıköy', il: 'İstanbul', adres: 'Adres 1', lat: 40.99, lng: 29.02 });
+  assert.equal(e.baslangic, '2026-12-01T17:00:00+00:00');
+  assert.equal(e.bitis, null);
+  assert.equal(e.ucretsiz, false);
   assert.equal(e.biletUrl, null);
+  const elle = etkinlikDonustur({ ...kayit, venue_type: 'MANUAL', venue_data: { name: 'Salon', neighborhood_name: 'Cihangir', district_name: 'Beyoğlu', city_name: 'İstanbul', address: 'Adres 2' } });
+  assert.deepEqual([elle.mekan.ilce, elle.mekan.semt, elle.mekan.lat], ['Beyoğlu', 'Cihangir', null]);
+  assert.equal(etkinlikDonustur({ ...kayit, venue_type: 'ONLINE', venue_data: null }).mekan.ad, 'Çevrim içi');
+});
+
+test('sana göre: tercih ve gidilen yerler puan getirir', () => {
+  const e = { ad: 'Caz Gecesi', kategori: 'Konser', mekan: { ad: 'Salon', ilce: 'Kadıköy', semt: 'Moda' } };
+  assert.equal(B.oneri(e).puan, 0);
+  const r = B.oneri(e, { turler: ['Konser'], ilceler: ['Kadıköy'], kelimeler: ['caz'] }, [{ ad: 'salon' }], { Konser: 5 });
+  assert.equal(r.puan, 4 + 3 + 2 + 2 + 2);
+  assert.equal(r.nedenler[0], 'Daha önce gittiğiniz yer');
+  assert.equal(B.oneri(e, { kelimeler: ['az'] }).puan, 0);
+  assert.equal(B.oneri(e, {}, [{ ad: 'Bar', semt: 'Moda' }]).puan, 1);
 });
 
 test('uçtan uca (sahte API): dosya yazılır, hata halinde eskisi korunur, anahtar sızmaz', async (t) => {

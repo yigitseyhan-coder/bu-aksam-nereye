@@ -98,7 +98,7 @@
       if (!onceki.kaynaklar.includes(e.kaynak)) onceki.kaynaklar.push(e.kaynak);
       for (const k of ['biletUrl', 'url', 'gorsel', 'bitis']) if (!onceki[k] && e[k]) onceki[k] = e[k];
       if (onceki.ucretsiz == null) onceki.ucretsiz = e.ucretsiz;
-      for (const k of ['semt', 'lat', 'lng']) if (onceki.mekan[k] == null && e.mekan?.[k] != null) onceki.mekan[k] = e.mekan[k];
+      for (const k of ['semt', 'ilce', 'il', 'adres', 'lat', 'lng']) if (onceki.mekan[k] == null && e.mekan?.[k] != null) onceki.mekan[k] = e.mekan[k];
     }
     return [...harita.values()].sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
   }
@@ -108,5 +108,30 @@
     catch { return null; }
   }
 
-  g.BAN = { sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  /* "Sana göre" puanı: tercihler, gidilen yerler ve kaydedilen türler. Nedenleri de döndürür. */
+  function oneri(e, tercih = {}, gidilen = [], zevk = {}) {
+    let puan = 0;
+    const nedenler = [];
+    const ekle = (p, n) => { puan += p; nedenler.push(n); };
+    const yer = e.mekan || {};
+    const bolgeler = [yer.ilce, yer.semt].map(sade).filter(Boolean);
+
+    const ayni = yer.ad && gidilen.find((m) => sade(m.ad) === sade(yer.ad));
+    const yakin = !ayni && gidilen.find((m) => { const km = mesafeKm(yer, m); return km != null && km <= 1.2; });
+    const civar = !ayni && !yakin && gidilen.find((m) => bolgeler.includes(sade(m.semt)));
+    if (ayni) ekle(4, 'Daha önce gittiğiniz yer');
+    else if (yakin) ekle(3, `Gittiğiniz ${yakin.ad} yakınında`);
+    else if (civar) ekle(1, `${civar.semt} civarında, daha önce gittiniz`);
+
+    const ad = ' ' + sade(e.ad);
+    const kelime = (tercih.kelimeler || []).find((k) => sade(k) && ad.includes(' ' + sade(k)));
+    if (kelime) ekle(3, `“${kelime}” ilgini çekiyor`);
+    if ((tercih.turler || []).includes(e.kategori)) ekle(2, `${e.kategori} seviyorsun`);
+    const ilce = (tercih.ilceler || []).find((i) => bolgeler.includes(sade(i)));
+    if (ilce) ekle(2, `${ilce} sana uygun`);
+    if (e.kategori !== 'Diğer' && zevk[e.kategori]) ekle(Math.min(zevk[e.kategori], 2), 'Kaydettiklerine benziyor');
+    return { puan, nedenler };
+  }
+
+  g.BAN = { oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);

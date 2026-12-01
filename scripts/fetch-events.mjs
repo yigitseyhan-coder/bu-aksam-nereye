@@ -38,7 +38,7 @@ export function tmDonustur(e) {
   return {
     id: 'tm-' + e.id, kaynak: 'Ticketmaster', ad: e.name, baslangic, saatVar,
     bitis: e.dates?.end?.dateTime || null, hamKategori: ham, kategori: B.kategoriBul(ham, e.name),
-    mekan: { ad: v.name || null, semt: null, lat: sayi(v.location?.latitude), lng: sayi(v.location?.longitude) },
+    mekan: { ad: v.name || null, semt: null, ilce: null, il: v.city?.name || null, adres: v.address?.line1 || null, lat: sayi(v.location?.latitude), lng: sayi(v.location?.longitude) },
     url, biletUrl: url, gorsel: gorsel?.url || null, ucretsiz: null
   };
 }
@@ -50,17 +50,28 @@ const tarih = (s) => {
   return Number.isNaN(Date.parse(tam)) ? null : tam;
 };
 
-/* Mekân alan adları resmi belgeden doğrulanamadı; olası adların hepsi denenir. "--tani" ile kontrol et. */
+/* Alan adları resmi OpenAPI belgesine göre (api-docs.etkinlik.io, sürüm 2.0.12). */
+function etkinlikMekani(e) {
+  if (e.venue_type === 'ONLINE') return { ad: 'Çevrim içi', semt: null, ilce: null, il: null, adres: null, lat: null, lng: null };
+  const v = e.venue_data || e.venue || {};
+  return {
+    ad: v.name || null, semt: metin(v.neighborhood) || v.neighborhood_name || null,
+    ilce: metin(v.district) || v.district_name || null, il: metin(v.city) || v.city_name || null,
+    adres: v.address || null, lat: sayi(v.lat), lng: sayi(v.lng)
+  };
+}
+
 export function etkinlikDonustur(e) {
-  const baslangic = tarih(e.start);
+  const baslangic = tarih(e.start_r001 || e.start);
   if (!baslangic || !e.name) return null;
-  const v = e.venue || e.venue_data || {};
   const ham = [metin(e.format), metin(e.category)].filter(Boolean);
   const etiketler = (e.tags || []).map(metin).filter(Boolean);
   return {
-    id: 'eio-' + e.id, kaynak: 'Etkinlik.io', ad: e.name, baslangic, saatVar: true, bitis: tarih(e.end),
+    id: 'eio-' + e.id, kaynak: 'Etkinlik.io', ad: e.name, baslangic, saatVar: true,
+    /* Eski "end" alanı bitiş yoksa uydurma bir saat veriyor; yalnızca end_r001 kullanılır. */
+    bitis: tarih(e.end_r001),
     hamKategori: [...ham, ...etiketler.filter((t) => /çocuk|cocuk|kids/i.test(t))], kategori: B.kategoriBul(ham, e.name),
-    mekan: { ad: v.name || null, semt: metin(v.district) || metin(v.neighborhood), lat: sayi(v.lat ?? v.latitude), lng: sayi(v.lng ?? v.lon ?? v.longitude) },
+    mekan: etkinlikMekani(e),
     url: B.guvenliUrl(e.url), biletUrl: B.guvenliUrl(e.ticket_url), gorsel: B.guvenliUrl(e.poster_url),
     ucretsiz: typeof e.is_free === 'boolean' ? e.is_free : null
   };
@@ -90,13 +101,13 @@ async function etkinlikio(token, bas, son, tani) {
   if (!ist) throw new Error('Etkinlik.io: İstanbul şehir kaydı bulunamadı');
   const hepsi = [];
   for (let sayfa = 0; sayfa < 40; sayfa++) {
-    const q = new URLSearchParams({ city_ids: String(ist.id), sort_by: 'upcoming', take: '50', skip: String(sayfa * 50) });
+    const q = new URLSearchParams({ city_ids: String(ist.id), sort_by: 'upcoming', take: '100', skip: String(sayfa * 100) });
     const j = dizi(await iste('https://etkinlik.io/api/v2/events?' + q, h));
     if (!j) throw new Error('Etkinlik.io: beklenmeyen yanıt');
     if (tani && sayfa === 0) console.log('Örnek kayıt:', JSON.stringify(j[0], null, 2));
     const donusen = j.map(etkinlikDonustur).filter(Boolean);
     hepsi.push(...donusen.filter((e) => new Date(e.baslangic) <= son && new Date(e.bitis || e.baslangic) >= bas));
-    if (j.length < 50 || (donusen.length && donusen.every((e) => new Date(e.baslangic) > son))) break;
+    if (j.length < 100 || (donusen.length && donusen.every((e) => new Date(e.baslangic) > son))) break;
     if (sayfa === 39) console.warn('Uyarı: Etkinlik.io sayfa sınırına ulaşıldı, liste eksik olabilir.');
     await bekle(300);
   }

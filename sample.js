@@ -3,12 +3,12 @@
   const B = g.BAN;
   g.BAN_ORNEK = function () {
     const bugun = B.gun(Date.now());
-    const m = (ad, semt, lat, lng) => ({ ad, semt, lat, lng });
-    const sahne = m('Örnek Sahne', 'Moda', 40.9826, 29.0252);
-    const salon = m('Örnek Salon', 'Karaköy', 41.0243, 28.9768);
-    const galeri = m('Örnek Galeri', 'Beyoğlu', 41.0321, 28.9764);
-    const kulup = m('Örnek Kulüp', 'Beşiktaş', 41.0429, 29.0058);
-    const acik = m('Örnek Açık Alan', 'Caddebostan', 40.9667, 29.0631);
+    const m = (ad, semt, ilce, lat, lng) => ({ ad, semt, ilce, il: 'İstanbul', adres: 'Örnek adres', lat, lng });
+    const sahne = m('Örnek Sahne', 'Moda', 'Kadıköy', 40.9826, 29.0252);
+    const salon = m('Örnek Salon', 'Karaköy', 'Beyoğlu', 41.0243, 28.9768);
+    const galeri = m('Örnek Galeri', 'Cihangir', 'Beyoğlu', 41.0321, 28.9764);
+    const kulup = m('Örnek Kulüp', 'Akaretler', 'Beşiktaş', 41.0429, 29.0058);
+    const acik = m('Örnek Açık Alan', 'Caddebostan', 'Kadıköy', 40.9667, 29.0631);
     const satirlar = [
       [0, '18:30', 'Örnek fotoğraf sergisi', 'Sergi', galeri, true, 12],
       [0, '20:00', 'Örnek caz akşamı', 'Konser', sahne, false],

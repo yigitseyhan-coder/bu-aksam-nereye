@@ -28,11 +28,35 @@ Yayımlanan sitede de aynı şey kendiliğinden olur. Sınırları:
 
 Kapatmak için `ETKINLIK_RSS=kapali`.
 
+## Yer, fiyat ve bilet durumu
+| Bilgi | Anahtarsız (RSS) | Etkinlik.io API anahtarıyla |
+|---|---|---|
+| Mekân adı, adres, semt, ilçe, il | Yok | Var (kayıtta girilmişse) |
+| Doğrudan bilet bağlantısı | Yok, etkinlik sayfası | Var; yoksa etkinlik sayfasına düşer |
+| Ücretsiz mi | Yok | Var |
+| Bilet fiyatı, tükendi mi | Yok | Yok: API'de bu alanlar bulunmuyor |
+
+Sahne adı için ayrı alan yok; mekân adında yazıyorsa görünür. Alanlar api-docs.etkinlik.io belgesine (2.0.12) göre
+eşlendi, gerçek anahtarla henüz denenmedi.
+
+Anahtar almak (ücretsiz, onaylı): etkinlik.io/yayinci-agi → "API anahtarı için başvur". E-postayla gelen değeri
+GitHub'da Settings → Secrets and variables → Actions → New repository secret ile `ETKINLIK_TOKEN` adıyla ekle,
+sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
+
+## Sana göre
+"Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
+içindeki `"gittik": true` yerler puanlanır. Mekâna yakınlık yalnızca yer bilgisi varsa hesaplanır.
+Seçimler her telefonda ayrı saklanır. Başlangıç ayarı: `config.js` → `seda` (herkese açıktır).
+
+## Uygulama bağlantıları
+WhatsApp, telefonun paylaşım menüsü, Google Takvim, telefon takvimi (.ics), Google Haritalar, Apple Haritalar,
+konserlerde Spotify, filmlerde Letterboxd. Hesap bağlamaz; ilgili uygulamayı ya da sayfayı açar.
+
 ## Anahtarlar (isteğe bağlı)
 | Ad | Nereden | Zorunlu mu |
 |---|---|---|
 | `TM_API_KEY` | developer.ticketmaster.com | Hayır. Mekân ve bilet bağlantısı ekler |
-| `ETKINLIK_TOKEN` | etkinlik.io/api-bilgi (başvuru onayı gerekir) | Hayır. RSS yerine ayrıntılı veri |
+| `ETKINLIK_TOKEN` | etkinlik.io/yayinci-agi (ücretsiz, başvuru onayı gerekir) | Hayır. Mekân, ilçe ve bilet bağlantısı ekler |
 | `GOOGLE_MAPS_KEY` | Google Cloud: "Maps JavaScript API" ve "Places API (New)" | Hayır. Yoksa Google Haritalar arama bağlantıları çalışır |
 | `GOOGLE_MAP_ID` | Google Cloud, harita kimliği | Hayır |
 | `TMDB_TOKEN` | themoviedb.org (okuma erişim anahtarı) | Hayır. Vizyondaki filmler |
@@ -68,7 +92,7 @@ Bilmen gerekenler:
 iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → Ana ekrana ekle.
 
 ## Henüz olmayanlar
-- Gerçek anahtarlarla test edilmedi. Etkinlik.io'nun mekân alan adları doğrulanamadı.
+- Gerçek anahtarlarla test edilmedi.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.
 - Sinema seansı yok; film adı ve seans arama bağlantısı var.
 - Ticketmaster kayıtlarında semt bilgisi yok.

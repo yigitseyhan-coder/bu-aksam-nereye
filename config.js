@@ -6,6 +6,9 @@ window.BAN_CONFIG = {
     metin: 'Bundan sonra “bu akşam ne yapsak?” sorusunun bir adresi var. İyi ki doğdun.',
     imza: ''
   },
+  /* "Sana göre" bölümünün başlangıç ayarı. Uygulamadaki "Tercihlerim" ile de değiştirilebilir.
+     turler: Konser, Sahne, Stand-up, Film, Sergi, Festival, Spor */
+  seda: { turler: [], ilceler: [], kelimeler: [] },
   googleMapsKey: '',
   haritaId: 'DEMO_MAP_ID'
 };
