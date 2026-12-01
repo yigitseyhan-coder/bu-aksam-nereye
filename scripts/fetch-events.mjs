@@ -133,7 +133,10 @@ function xmlMetin(s) {
   });
 }
 
-export function rssAyikla(xml) {
+/* Duyuru metni yalnızca salon ve tür ipucu için okunur; saklanmaz. */
+const duzMetin = (s) => xmlMetin(xmlMetin(s).replace(/<[^>]+>/g, ' ').replace(/&(r|l)squo;/g, '’').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ');
+
+export function rssAyikla(xml, salonlar = []) {
   return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, blok]) => {
     // Açıklama gövdesindeki etiketler alanlarla karışmasın.
     const govdesiz = blok.replace(/<(description|content:encoded)>[\s\S]*?<\/\1>/g, '');
@@ -143,24 +146,38 @@ export function rssAyikla(xml) {
     if (!ad || !kimlik || Number.isNaN(zaman)) return null;
     const ham = [...govdesiz.matchAll(/<category>([\s\S]*?)<\/category>/g)].map((m) => xmlMetin(m[1]));
     const baslangic = new Date(zaman).toISOString();
+    const govde = duzMetin(blok.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1] || blok.match(/<description>([\s\S]*?)<\/description>/)?.[1] || '');
+    const kategori = B.kategoriBul(ham, ad), salon = B.salonBul(ad, govde, salonlar);
     return {
       id: 'eio-' + kimlik, kaynak: 'Etkinlik.io', ad, baslangic, saatVar: B.saat(baslangic) !== '23:59', bitis: null,
-      hamKategori: ham, kategori: B.kategoriBul(ham, ad),
-      mekan: { ad: null, semt: null, lat: null, lng: null }, url, biletUrl: null,
+      hamKategori: ham, kategori, komik: B.komikMi(kategori, ad, govde),
+      mekan: { ad: salon?.ad || null, semt: null, ilce: salon?.ilce || null, lat: null, lng: null, ...(salon ? { kaynak: 'duyuru' } : {}) }, url, biletUrl: null,
       gorsel: B.afisUrl(xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])), ucretsiz: null
     };
   }).filter(Boolean);
 }
 
-async function etkinlikRss(bas, son, aralik) {
+async function etkinlikRss(bas, son, aralik, salonlar) {
   const hepsi = new Map();
   let hata = 0;
   for (const sorgu of RSS_SORGULARI) {
     try {
       const xml = await iste(RSS_ISTANBUL + sorgu, { Accept: 'application/rss+xml, application/xml' }, 3, 'metin');
       if (!xml.includes('<rss')) throw new Error('beklenmeyen yanıt');
-      for (const e of rssAyikla(xml)) hepsi.set(e.id, e);
+      for (const e of rssAyikla(xml, salonlar)) hepsi.set(e.id, e);
     } catch (h) { hata++; console.error(`Etkinlik.io RSS ${sorgu || '(genel)'}: ${h.message}`); }
+    await bekle(aralik);
+  }
+  /* Akışın mekân süzgeci: numarası bilinen her salon için o salonun etkinlikleri sorulur ve listedekiler işaretlenir.
+     Bu sorgular düşerse etkinlik listesi etkilenmez. */
+  for (const salon of salonlar.filter((s) => s.eio?.length)) {
+    try {
+      const xml = await iste(`https://etkinlik.io/rss/sorgu?mekanIds=${salon.eio.map(Number).join(',')}`, { Accept: 'application/rss+xml, application/xml' }, 2, 'metin');
+      for (const { id } of rssAyikla(xml)) {
+        const e = hepsi.get(id);
+        if (e) e.mekan = { ...e.mekan, ad: salon.ad, ilce: salon.ilce || null, kaynak: 'liste' };
+      }
+    } catch (h) { console.warn(`Salon sorgusu (${salon.ad}): ${h.message}`); }
     await bekle(aralik);
   }
   const liste = [...hepsi.values()].filter((e) => new Date(e.baslangic) >= bas && new Date(e.baslangic) <= son);
@@ -280,6 +297,9 @@ async function instagram(kimlik, token, mekanlar) {
 }
 
 export async function calistir(env = process.env, { tani = false, kok = KOK, aralik = 500 } = {}) {
+  let salonlar = [];
+  try { salonlar = JSON.parse(await readFile(path.join(kok, 'data/salonlar.json'), 'utf8')); }
+  catch (h) { if (h.code !== 'ENOENT') console.error('data/salonlar.json okunamadı: ' + h.message); }
   const rssAcik = env.ETKINLIK_RSS !== 'kapali';
   if (!env.TM_API_KEY && !env.ETKINLIK_TOKEN && !rssAcik) {
     console.log('Etkinlik kaynağı yok: uygulama örnek veriyle çalışır.');
@@ -303,7 +323,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   let rss = [];
   if (rssAcik && !kaynaklar.some((k) => k.ad === 'Etkinlik.io' && k.durum === 'tamam')) {
     try {
-      const s = await etkinlikRss(bas, son, aralik);
+      const s = await etkinlikRss(bas, son, aralik, salonlar);
       const anahtar = (e) => [B.sade(e.ad), B.gun(e.baslangic), B.saat(e.baslangic)].join('|');
       const varOlan = new Set(tm.map(anahtar));
       rss = s.liste.filter((e) => !varOlan.has(anahtar(e)));

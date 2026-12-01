@@ -27,7 +27,7 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
   https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/
 - **Etkinlik.io API** (`https://etkinlik.io/api/v2/events`, `X-Etkinlik-Token` başlığı). Anahtar yayıncı ağı başvurusu onayıyla gelir.
   https://etkinlik.io/api-bilgi
-- **Etkinlik.io RSS** (`https://etkinlik.io/rss/sorgu?sehirIds=40`, anahtarsız): varsayılan kaynak. Mekân bilgisi içermez.
+- **Etkinlik.io RSS** (`https://etkinlik.io/rss/sorgu?sehirIds=40`, anahtarsız): varsayılan kaynak. Mekân alanı içermez; salon, akışın mekân süzgecinden ve duyuru metninden bir kısım etkinlikte çıkarılır. Etkinlik sayfaları kazınmaz.
 - **Biletix ve Passo sitelerinden veri kazıma YOK.** İkisinin koşulları yazılı izin olmadan otomatik araçları yasaklıyor. İzin alınırsa ayrıca eklenir.
 - **Sinema**: seans verisi için izinli bir kaynak doğrulanmadı. İlk sürümde sinema sitelerine bağlantı ver; uygun bir API bulursan önce koşullarını göster.
 

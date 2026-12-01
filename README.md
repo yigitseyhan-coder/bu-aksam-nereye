@@ -21,17 +21,37 @@ Bilgisayarda Node 22.9 ya da yenisi gerekir. Bu klasörde:
 ## Anahtarsız gerçek veri
 `npm run veri` anahtar olmadan Etkinlik.io'nun kayıtsız RSS akışından İstanbul etkinliklerini çeker.
 Yayımlanan sitede de aynı şey kendiliğinden olur. Sınırları:
-- Akışta **mekân, semt, fiyat ve bilet bağlantısı yok**. Etkinlik sayfasına bağlantı var; "ne yenir" için semti sen yazarsın.
+- Akışta **mekân, semt, fiyat ve bilet bağlantısı alanı yok**. Etkinlik sayfasına bağlantı var; salon aşağıdaki yolla bir kısım etkinlikte bulunur.
 - Her liste en fazla 50 yaklaşan etkinlik veriyor. Tiyatro gibi kalabalık türlerde yalnızca ilk bir iki gün görünebilir.
 - Başlama saatinin akıştaki tarih alanı olduğu tek bir etkinlikte kontrol edildi.
 - RSS yayıncılara ücretsiz sunuluyor; kişisel uygulama için ayrı bir koşul yazılmamış. Emin olmak için bilgi@etkinlik.io.
 
 Kapatmak için `ETKINLIK_RSS=kapali`.
 
+## Salon adı (anahtarsız)
+İki yol kullanılır; etkinlik sayfaları taranmaz (Etkinlik.io kullanım sözleşmesi site verisinin kopyalanmasını yasaklıyor).
+1. **Akışın mekân süzgeci:** `data/salonlar.json` içinde `eio` numarası olan salonlar akıştan ayrıca sorulur
+   (`rss/sorgu?mekanIds=…`). Listedeki etkinlik o yanıtta da varsa salonu kesin yazılır.
+2. **Duyuru metni:** akıştaki başlık ve duyuruda `salonlar.json`'daki bir ad "…'da", "… sahnesinde" gibi geçiyorsa ya da
+   "… akşamı X sahnesinde" kalıbı varsa o ad yazılır. Birden çok aday varsa boş bırakılır. Metin saklanmaz.
+   Ayrıntıda "(duyuru metninden; gitmeden kontrol et)" diye belirtilir.
+
+1 Aralık 2026 denemesinde haftanın 394 kaydının 158'inde (yaklaşık %40) salon bulundu. Kalanlarda yer boş kalır.
+Salon eklemek için dosyaya satır ekle: `{ "ad": "…", "ilce": "…" }`. Başka anlama da gelen adlara `"baglam": true`,
+şubeli yerlere `"sube": true` yaz. Mekân numarasını biliyorsan `"eio": [numara]`.
+
+## Tekrarlar
+Aynı günün aynı adlı kayıtları tek etkinlik olur; saatleri satırda ve ayrıntıda seans olarak görünür.
+
+## Kaydettiklerim
+Üstteki kalp düğmesi bütün günlerin kayıtlarını açar ve hepsini telefon takvimine aktarır. Kayıtlar yalnızca o cihazdaki
+tarayıcıda durur; cihazlar arasında aktarılmaz. iPhone'da Safari ile ana ekrana eklenen uygulamanın depoları ayrıdır.
+
 ## Yer, fiyat ve bilet durumu
 | Bilgi | Anahtarsız (RSS) | Etkinlik.io API anahtarıyla |
 |---|---|---|
-| Mekân adı, adres, semt, ilçe, il | Yok | Var (kayıtta girilmişse) |
+| Mekân adı ve ilçe | Bir kısmında (yukarıdaki yol) | Var (kayıtta girilmişse) |
+| Adres, semt, il | Yok | Var (kayıtta girilmişse) |
 | Doğrudan bilet bağlantısı | Yok, etkinlik sayfası | Var; yoksa etkinlik sayfasına düşer |
 | Ücretsiz mi | Yok | Var |
 | Bilet fiyatı, tükendi mi | Yok | Yok: API'de bu alanlar bulunmuyor |
@@ -72,6 +92,8 @@ Etkinlik afişi kullanılmaz. Uygulama bağlantısı paylaşılınca `icons/oniz
 
 ## Karşılama ve mekân yazıları
 - Ad `config.js` → `seda.ad`. Selam saate göre değişir; ruh hali seçimi o gün için o telefonda saklanır.
+- "Gülmek istiyorum": önce stand-up ve komedi, sonra film, sonra diğer sahne oyunları. Komedi, ad ya da duyurudaki
+  sözcüklerden (komedi, kahkaha, stand up, açık mikrofon…) tahmin edilir; yanılabilir.
 - Mekân yazıları (rehberler dahil, yalnız yeni açılanlar değil) Oggusto'nun sitesinde duyurduğu RSS akışından otomatik gelir (yalnızca başlık, bağlantı, tarih).
   Akış son birkaç günün yazılarını içerir; İstanbul mekân yazısı olmayan günlerde yalnızca rehber bağlantıları görünür.
   Bu, her yeni açılan mekânın listesi değildir. Kapatmak için `MEKAN_HABER=kapali`.

@@ -204,6 +204,8 @@ input[type="time"] { min-height: 46px; background: var(--yuzey); border: 1.5px s
 .liste { list-style: none; margin: 4px 0 0; padding: 0; }
 .satir { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 12px; align-items: start; border-bottom: 1px solid var(--cizgi); padding: 14px 0; }
 .saat { font-family: var(--baslik); font-weight: 700; font-size: 1.12rem; line-height: 1.4; color: var(--su); font-variant-numeric: tabular-nums; }
+.saat { overflow-wrap: normal; white-space: nowrap; }
+.saat small { display: block; font-size: .78rem; }
 .satir.gecti .saat, .satir.gecti h3 { color: var(--soluk); }
 .ac { display: flex; gap: 12px; align-items: flex-start; background: none; border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .ac-yazi { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -352,3 +354,14 @@ footer p + p { margin-top: 6px; }
 dialog #ipucu { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
 @media (prefers-reduced-motion: no-preference) { #ipucu { transition: opacity .2s; } }
 @media (max-width: 370px) { .afis-kutu, .oneri.afisli .afis-kutu { width: 80px; height: 45px; } }
+
+/* Üstteki kayıt düğmesi, kayıt sayısı ve ayrıntıdaki "Kaydet" */
+#kayit-ac { position: relative; }
+#kayit-sayi { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--su); color: var(--yuzey); font-size: .75rem; line-height: 20px; text-align: center; }
+#kayit-sayi[hidden] { display: none; }
+.kaydet[aria-pressed="true"] { border-color: var(--su); color: var(--su); }
+.ruh-hepsi { margin-top: 10px; }
+.ruh-hepsi .bolum { margin: 14px 0 2px; font-size: 1rem; }
+/* "Kapat" yüzerken pencere içindeki liste daralmasın. */
+dialog .liste { clear: both; }
+@media (max-width: 340px) { .ust { gap: 6px; } .ust-dugmeler { gap: 4px; } .ust .yuvarlak { width: 40px; height: 40px; } h1 { font-size: 1.15rem; } }

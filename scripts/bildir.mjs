@@ -17,7 +17,7 @@ export function bildirimHazirla({ mod, veri, onceki, simdi = new Date(), ad = ''
     const hava = B.havaOzeti(veri?.hava, bugun);
     const ses = veri?.gundem?.ses && B.gun(veri.gundem.ses.tarih) === bugun ? veri.gundem.ses.ad : null;
     const baslik = ses || canli[0]?.ad;
-    const sayi = (veri?.etkinlikler || []).filter((e) => B.gundeMi(e, bugun) === 'baslayan').length;
+    const sayi = B.gunlukBirlestir((veri?.etkinlikler || []).filter((e) => B.gundeMi(e, bugun) === 'baslayan')).length;
     return { title: `Günaydın${ad ? ' ' + ad : ''}`, click: tikla, message: [
       hava ? `Kadıköy: ${hava.metin}. ${hava.ogut}`.trim() : null,
       baslik ? `Gündem: ${baslik}` : null,

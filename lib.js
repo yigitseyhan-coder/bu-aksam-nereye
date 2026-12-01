@@ -42,8 +42,91 @@
       if (/spor|sport|futbol|basketbol|voleybol/.test(m)) return 'Spor';
       return null;
     };
+    /* Adında "stand up" geçen gösteri, kaynak onu tiyatro diye etiketlese de stand-up'tır. */
+    if (/stand ?up(?! ?paddle)/.test(sade(ad))) return 'Stand-up';
     for (const h of [].concat(ham || [])) { const k = dene(h); if (k) return k; }
     return dene(ad) || 'Diğer';
+  }
+
+  /* Güldüren bir gösteri mi? Adında ya da duyurusunda komedi anlatan bir söz aranır. */
+  const KOMIK = /(^| )(komedi\w*|komik\w*|komedyen\w*|kahkaha(?!lari( |$))\w*|guldur\w*|mizah\w*|comedy|stand ?up|acik mikrofon|dogaclama\w*|kabare\w*)( |$)/;
+  const komikMi = (kategori, ad, metin = '') => kategori === 'Stand-up' || (['Sahne', 'Film'].includes(kategori) && KOMIK.test(`${sade(ad)} ${sade(metin)}`));
+
+  /* "Gülmek istiyorum": önce stand-up ve komedi, sonra film, sonra diğer sahne oyunları. 0 ise uymaz. */
+  const gulmeSirasi = (e) => (e.kategori === 'Stand-up' || e.komik || komikMi(e.kategori, e.ad) ? 3 : e.kategori === 'Film' ? 2 : e.kategori === 'Sahne' ? 1 : 0);
+
+  const ILCELER = 'Adalar,Arnavutköy,Ataşehir,Avcılar,Bağcılar,Bahçelievler,Bakırköy,Başakşehir,Bayrampaşa,Beşiktaş,Beykoz,Beylikdüzü,Beyoğlu,Büyükçekmece,Çatalca,Çekmeköy,Esenler,Esenyurt,Eyüpsultan,Fatih,Gaziosmanpaşa,Güngören,Kadıköy,Kağıthane,Kartal,Küçükçekmece,Maltepe,Pendik,Sancaktepe,Sarıyer,Silivri,Sultanbeyli,Sultangazi,Şile,Şişli,Tuzla,Ümraniye,Üsküdar,Zeytinburnu'.split(',');
+  const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const kucuk = (s) => String(s || '').toLocaleLowerCase('tr').replace(/[’‘`´]/g, "'");
+  /* Duyurularda sık geçen kalıp: "2 Aralık akşamı <Mekân> sahnesinde". */
+  const SAHNESINDE = /(?:akşamı|gecesi|günü|saat\s+\d{1,2}[.:]\d{2}['’]?(?:de|da|te|ta)?|['’](?:de|da|te|ta))[,\s]+((?:[A-ZÇĞİÖŞÜ0-9%][\p{L}\p{N}&'’.+-]*\s+){1,5}?)(?:[Ss]ahnesinde|[Ss]ahnesi['’]nde)/gu;
+  /* Tek başına bir mekân adı olmayan sözler. */
+  const SALON_DEGIL = /^((ana|yan|kucuk|buyuk|akustik|acik hava|yeni|kendi|muhtesem) ?)*(istanbul)?$|(^| )(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)( |$)/;
+  const ilceBul = (ad) => (/sultan|mehmet|paşa/i.test(ad) ? null : ILCELER.find((i) => new RegExp(`(^|\\s)${kucuk(i)}(\\s|$)`, 'u').test(kucuk(ad))) || null);
+
+  /* Şubeli yerlerde "JJ Pub Kanyon’da" gibi kullanımdan şube adını da alır; bulamazsa yalnızca yer adı kalır. */
+  function subeAdi(s, metin) {
+    const asil = String(metin || '').replace(/[’‘`´]/g, "'"), duz = kucuk(asil);
+    for (const x of [s.ad, ...(s.adlar || [])]) {
+      for (let i = duz.indexOf(kucuk(x)); i >= 0; i = duz.indexOf(kucuk(x), i + 1)) {
+        const ek = asil.slice(i + x.length).match(/^((?:\s+[A-ZÇĞİÖŞÜ0-9][\p{L}\p{N}.&-]*){1,3}?)(?:\s*'\s*n?[dt][ae](?!\p{L})|\s+[Ss]ahnesi(?:nde|'nde))/u);
+        if (ek) return asil.slice(i, i + x.length) + ek[1];
+      }
+    }
+    return null;
+  }
+
+  /* Etkinliğin salonunu adından ve duyuru metninden bulur. Emin olunamazsa (birden çok aday) null döner. */
+  function salonBul(ad, metin, salonlar = []) {
+    const baslik = kucuk(ad), govde = kucuk(metin);
+    const adaylar = salonlar.filter((s) => [s.ad, ...(s.adlar || [])].some((x) => {
+      const bas = `(?<![\\p{L}\\p{N}])${kacis(kucuk(x))}`;
+      /* "Orada" anlamı veren kullanım: "…'da", "… sahnesinde". Araya şube adı girebilir. */
+      const orada = new RegExp(`${bas}(\\s+[\\p{L}\\p{N}]+){0,2}?\\s*('\\s*(n?[dt][ae])(?![\\p{L}])|\\s+sahnesinde|\\s+sahnesi'nde)`, 'u');
+      /* Başlıkta adın geçmesi yeter; başka anlama da gelen adlarda ("The Wall") "orada" kullanımı aranır. */
+      return (s.baglam ? orada : new RegExp(`${bas}(?![\\p{L}])`, 'u')).test(baslik) || orada.test(govde);
+    }));
+    const kalip = [...new Set([...String(metin || '').matchAll(SAHNESINDE)].map((m) => m[1].trim()).filter((x) => !SALON_DEGIL.test(sade(x))))];
+    if (kalip.length > 1 || adaylar.length > 1) return null;
+    const bilinen = adaylar[0], tam = kalip[0];
+    if (tam) {
+      const ayni = salonlar.find((s) => [s.ad, ...(s.adlar || [])].some((x) => kucuk(tam).startsWith(kucuk(x))));
+      if (bilinen && ayni !== bilinen) return null;
+      /* Şubeli yerlerde duyurudaki tam ad (şubesiyle) yazılır. */
+      if (ayni && !ayni.sube) return { ad: ayni.ad, ilce: ayni.ilce || null };
+      return { ad: tam, ilce: ilceBul(tam) };
+    }
+    if (!bilinen) return null;
+    const salonAdi = (bilinen.sube && subeAdi(bilinen, `${ad}. ${metin || ''}`)) || bilinen.ad;
+    return { ad: salonAdi, ilce: bilinen.ilce || ilceBul(salonAdi) };
+  }
+
+  /* Aynı gün aynı adlı kayıtlar tek etkinlik olur; saatleri "seanslar" içinde durur.
+     Görünen saat, salon ve bağlantı her okunduğunda sıradaki seanstan gelir. */
+  function gunlukBirlestir(liste, simdi = () => Date.now()) {
+    const gruplar = new Map();
+    /* Daha önce birleştirilmiş liste yeniden verilirse iç içe geçmez. */
+    for (const e of liste.flatMap((x) => x.seanslar || [x])) {
+      const k = sade(e.ad) + '|' + gun(e.baslangic);
+      if (!gruplar.has(k)) gruplar.set(k, []);
+      gruplar.get(k).push(e);
+    }
+    return [...gruplar.values()].map((g) => {
+      g.sort((a, b) => Number(b.saatVar) - Number(a.saatVar) || new Date(a.baslangic) - new Date(b.baslangic) || String(a.id).localeCompare(String(b.id)));
+      const sirada = () => g.find((s) => s.saatVar && new Date(s.baslangic) >= simdi()) || g.filter((s) => s.saatVar).at(-1) || g[0];
+      const ilkDolu = (alan) => sirada()[alan] || g.find((s) => s[alan])?.[alan] || null;
+      const tek = { ...g[0], seanslar: g, idler: g.map((s) => s.id), komik: g.some((s) => s.komik) };
+      const al = (alan, f) => Object.defineProperty(tek, alan, { get: f, enumerable: true });
+      al('baslangic', () => sirada().baslangic);
+      al('saatVar', () => sirada().saatVar);
+      /* Sıradaki seansın salonu boşsa ve diğerleri tek bir salonda birleşiyorsa o yazılır. */
+      al('mekan', () => {
+        const s = sirada(), adli = g.filter((x) => x.mekan?.ad);
+        return !s.mekan?.ad && adli.length && adli.every((x) => x.mekan.ad === adli[0].mekan.ad) ? adli[0].mekan : s.mekan;
+      });
+      for (const alan of ['url', 'biletUrl', 'gorsel']) al(alan, () => ilkDolu(alan));
+      return tek;
+    }).sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
   }
 
   /* Boğaz'ın yaklaşık orta hattı: [enlem, boylam]. Doğusu Anadolu yakası. */
@@ -239,5 +322,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);

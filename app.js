@@ -5,7 +5,7 @@
   const ONIZLEME = !!window.BAN_ONIZLEME;
   const $ = (id) => document.getElementById(id);
   const KATEGORILER = ['Konser', 'Sahne', 'Stand-up', 'Film', 'Sergi', 'Festival', 'Spor', 'Diğer'];
-  const ILCELER = 'Adalar,Arnavutköy,Ataşehir,Avcılar,Bağcılar,Bahçelievler,Bakırköy,Başakşehir,Bayrampaşa,Beşiktaş,Beykoz,Beylikdüzü,Beyoğlu,Büyükçekmece,Çatalca,Çekmeköy,Esenler,Esenyurt,Eyüpsultan,Fatih,Gaziosmanpaşa,Güngören,Kadıköy,Kağıthane,Kartal,Küçükçekmece,Maltepe,Pendik,Sancaktepe,Sarıyer,Silivri,Sultanbeyli,Sultangazi,Şile,Şişli,Tuzla,Ümraniye,Üsküdar,Zeytinburnu'.split(',');
+  const ILCELER = B.ILCELER;
 
   /* Küçük DOM yardımcısı. Metinler her zaman textContent ile yazılır. */
   function el(etiket, ozellik, ...cocuklar) {
@@ -55,15 +55,18 @@
     temelMekanlar: [],
     benim: depo.al('mekanlar', []),
     favori: new Set(depo.al('favori', [])),
+    /* Kaydedilen etkinliğin özeti: etkinlik listeden düşse de "Kaydettiklerim"de durur. */
+    kayitli: depo.al('kayitli', {}),
     zevk: depo.al('zevk', {}),
     gidilen: depo.al('gidilen', []),
     sanatcilar: [].concat(depo.al('sanatcilar', [])).filter((s) => typeof s?.ad === 'string'),
     calmam: depo.al('calmam', ''),
     tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
-    filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { favori: false, ara: '' }),
+    filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
     mekanFiltre: '',
     hava: null,
     haftaGunu: 0,
+    ruhAcik: false,
     acik: new Set()
   };
 
@@ -127,7 +130,9 @@
       const bozuk = (veri.kaynaklar || []).filter((k) => k.durum === 'hata').map((k) => k.ad);
       if (bozuk.length) uyari += ` Şu kaynaklar alınamadı: ${bozuk.join(', ')}.`;
     }
-    durum.veri = veri; durum.temelMekanlar = temel;
+    /* Aynı günün aynı adlı kayıtları tek etkinlik olur. */
+    durum.veri = { ...veri, etkinlikler: B.gunlukBirlestir(veri.etkinlikler) }; durum.temelMekanlar = temel;
+    kayitTamamla();
     $('durum').textContent = uyari.trim();
     $('durum').hidden = !uyari.trim();
   }
@@ -179,12 +184,12 @@
   function uyar(e) {
     const f = durum.filtre;
     if (f.kategori && e.kategori !== f.kategori) return false;
-    if (f.yaka && B.yaka(e.mekan?.lat, e.mekan?.lng) !== f.yaka) return false;
-    if (f.ilce && B.sade(e.mekan?.ilce) !== B.sade(f.ilce)) return false;
-    if (f.mekan && e.mekan?.ad !== f.mekan) return false;
+    const yerler = seanslari(e).map((s) => s.mekan || {});
+    if (f.yaka && !yerler.some((m) => B.yaka(m.lat, m.lng) === f.yaka)) return false;
+    if (f.ilce && !yerler.some((m) => B.sade(m.ilce) === B.sade(f.ilce))) return false;
+    if (f.mekan && !yerler.some((m) => m.ad === f.mekan)) return false;
     if (f.ucretsiz && e.ucretsiz !== true) return false;
-    if (f.favori && !durum.favori.has(e.id)) return false;
-    if (f.ara && !B.sade([e.ad, e.mekan?.ad, e.mekan?.semt, e.mekan?.ilce].filter(Boolean).join(' ')).includes(B.sade(f.ara))) return false;
+    if (f.ara && !B.sade([e.ad, ...yerler.flatMap((m) => [m.ad, m.semt, m.ilce])].filter(Boolean).join(' ')).includes(B.sade(f.ara))) return false;
     return true;
   }
   const gecti = (e) => e.saatVar && new Date(e.baslangic) < Date.now();
@@ -200,10 +205,88 @@
   const bolge = (m) => [m?.ilce || m?.semt, m?.il].filter(Boolean).join(', ');
   const yerYazi = (m) => [m?.ad, bolge(m)].filter(Boolean).join(' · ');
 
+  /* ---------- seanslar ve kayıtlar ---------- */
+  const seanslari = (e) => e.seanslar || [e];
+  const kimlikler = (e) => e.idler || [e.id];
+  /* Ad + gün: kaynakta kimlik değişse de kayıt aynı etkinliği bulur. */
+  const anahtarBellek = new WeakMap();
+  const anahtar = (e) => { let a = anahtarBellek.get(e); if (!a) anahtarBellek.set(e, a = B.sade(e.ad) + '|' + B.gun(e.baslangic)); return a; };
+  const seansGorunumu = (e, s) => ({ ...e, baslangic: s.baslangic, saatVar: s.saatVar, mekan: s.mekan,
+    url: s.url || e.url, biletUrl: s.biletUrl || e.biletUrl, gorsel: s.gorsel || e.gorsel });
+  const kayitOzeti = (e) => Object.values(durum.kayitli).find((k) => anahtar(k) === anahtar(e));
+  const kayitliMi = (e) => kimlikler(e).some((id) => durum.favori.has(id)) || !!kayitOzeti(e);
+  const gittikMi = (e) => durum.gidilen.some((g) => kimlikler(e).includes(g.id));
+  const ozet = (e, secim) => ({ id: e.id, ad: e.ad, kategori: e.kategori, baslangic: e.baslangic, saatVar: e.saatVar, bitis: e.bitis || null,
+    mekan: { ...e.mekan }, url: e.url || null, biletUrl: e.biletUrl || null, gorsel: e.gorsel || null, kaynak: e.kaynak, ucretsiz: e.ucretsiz ?? null, secim: !!secim });
+
+  /* Geçmiş günlerin özetleri atılır; yalnızca kimliği tutulmuş eski kayıtların özeti, etkinlik listede görüldüğünde yazılır. */
+  function kayitTamamla() {
+    let yeni = false;
+    const bugun = B.gun(Date.now());
+    for (const [id, k] of Object.entries(durum.kayitli)) if (B.gun(k.bitis || k.baslangic) < bugun) { delete durum.kayitli[id]; yeni = true; }
+    for (const e of durum.veri.etkinlikler) {
+      if (kimlikler(e).some((id) => durum.favori.has(id)) && !kayitOzeti(e)) { durum.kayitli[e.id] = ozet(e); yeni = true; }
+    }
+    if (yeni) depo.yaz('kayitli', durum.kayitli);
+  }
+
+  /* Bugünden sonraki bütün kayıtlar; saat seçilerek kaydedildiyse o seans gösterilir. */
+  function kaydedilenler() {
+    const bugun = B.gun(Date.now());
+    const akista = durum.veri.etkinlikler.filter(kayitliMi);
+    const bulunan = new Set(akista.map(anahtar));
+    const secili = akista.map((e) => {
+      const k = kayitOzeti(e), s = k?.secim && seanslari(e).find((x) => x.baslangic === k.baslangic);
+      return s ? seansGorunumu(e, s) : e;
+    });
+    return secili.concat(Object.values(durum.kayitli).filter((k) => !bulunan.has(anahtar(k))))
+      .filter((e) => B.gun(e.bitis || e.baslangic) >= bugun)
+      .sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
+  }
+
+  function kayitSayisi() {
+    const n = durum.veri ? kaydedilenler().length : 0;
+    $('kayit-sayi').textContent = n; $('kayit-sayi').hidden = !n;
+    $('kayit-ac').setAttribute('aria-label', n ? `Kaydettiklerim, ${n} etkinlik` : 'Kaydettiklerim');
+  }
+
+  /* Kalp satırlarda ve ayrıntıda bulunur; hepsi birlikte değişir. */
+  function kaydetDugmesi(e, genis, secim) {
+    const yaz = (b, secili) => { b.textContent = genis ? (secili ? '♥ Kaydedildi' : '♡ Kaydet') : (secili ? '♥' : '♡'); b.setAttribute('aria-pressed', String(secili)); };
+    const b = el('button', { type: 'button', class: genis ? 'dugme genis kaydet' : 'kalp', 'aria-label': genis ? null : 'Kaydet: ' + e.ad, onclick: () => {
+      const vardi = kayitliMi(e);
+      for (const [id, k] of Object.entries(durum.kayitli)) if (anahtar(k) === anahtar(e)) delete durum.kayitli[id];
+      kimlikler(e).forEach((id) => durum.favori.delete(id));
+      if (!vardi) { kimlikler(e).forEach((id) => durum.favori.add(id)); durum.kayitli[e.id] = ozet(e, secim); }
+      const yazildi = depo.yaz('favori', [...durum.favori]) && depo.yaz('kayitli', durum.kayitli);
+      zevkYaz(e);
+      document.querySelectorAll('[data-kayit]').forEach((x) => { if (x.dataset.kayit === anahtar(e)) x.guncelle(!vardi); });
+      kayitSayisi();
+      ipucu(!yazildi ? 'Tarayıcı kaydetmeye izin vermiyor; sayfa kapanınca kayıt silinir.' : vardi ? 'Kaydedilenlerden çıkarıldı.' : 'Kaydedildi. Üstteki kalpten hepsini görebilirsin.');
+    } });
+    b.dataset.kayit = anahtar(e);
+    b.guncelle = (secili) => yaz(b, secili);
+    yaz(b, kayitliMi(e));
+    return b;
+  }
+
+  function kayitAc() {
+    const liste = kaydedilenler(), bugun = B.gun(Date.now());
+    const iphone = /iP(hone|ad|od)/.test(navigator.userAgent);
+    const simgeden = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    pencereAc('Kaydettiklerim',
+      liste.length ? [
+        el('ul', { class: 'liste' }, liste.map((e) => { const suruyor = B.gun(e.baslangic) < bugun; return satir(e, suruyor, null, suruyor ? null : gunKisa(B.gun(e.baslangic)), kayitAc); })),
+        el('div', { class: 'sira' }, dugme(liste.length > 1 ? 'Hepsini telefon takvimine ekle' : 'Telefon takvimine ekle',
+          () => { icsIndir(...kaydedilenler()); ipucu(ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası hazırlandı.'); }, 'ana genis'))
+      ] : el('p', { class: 'bos' }, 'Henüz yaklaşan bir kaydın yok. Bir etkinliğin kalbine dokun.'),
+      iphone && !simgeden ? el('p', { class: 'durum' }, 'iPhone için: Safari’de Paylaş’a dokun, “Ana Ekrana Ekle”yi seç ve uygulamayı hep o simgeden aç. Safari’de kaydettiklerin simgeden açılan uygulamaya geçmez; orada bir kez daha kaydet.') : null,
+      el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Kayıtlar yalnızca bu cihazda durur; telefonla bilgisayar arasında aktarılmaz.'));
+  }
+
   /* Kaydedilen ve gidilen etkinliklerin türleri; etkinlik listeden düşse de hatırlanır. */
   function zevkYaz(e) {
-    const ilgili = durum.favori.has(e.id) || durum.gidilen.some((g) => g.id === e.id);
-    if (ilgili) durum.zevk[e.id] = e.kategori; else delete durum.zevk[e.id];
+    if (kayitliMi(e) || gittikMi(e)) durum.zevk[e.id] = e.kategori; else kimlikler(e).forEach((id) => delete durum.zevk[id]);
     depo.yaz('zevk', durum.zevk);
   }
 
@@ -220,18 +303,16 @@
     return afisliVeri;
   };
 
-  function satir(e, suren, nedenler, gunYazi, seanslar) {
-    const kalp = el('button', { type: 'button', class: 'kalp', 'aria-label': 'Kaydet: ' + e.ad, 'aria-pressed': String(durum.favori.has(e.id)), onclick: () => {
-      durum.favori.has(e.id) ? durum.favori.delete(e.id) : durum.favori.add(e.id);
-      depo.yaz('favori', [...durum.favori]);
-      zevkYaz(e);
-      const secili = durum.favori.has(e.id);
-      /* Aynı etkinlik birkaç yerde görünebilir; hepsinin kalbi birlikte değişir. */
-      document.querySelectorAll('.kalp').forEach((b) => { if (b.dataset.id === e.id) { b.textContent = secili ? '♥' : '♡'; b.setAttribute('aria-pressed', String(secili)); } });
-      ipucu(secili ? 'Kaydedildi. “Kaydettiklerim” altında duruyor.' : 'Kaydedilenlerden çıkarıldı.');
-      if (durum.filtre.favori) sonuclariCiz();
-    } }, durum.favori.has(e.id) ? '♥' : '♡');
-    kalp.dataset.id = e.id;
+  function satir(e, suren, nedenler, gunYazi, donus) {
+    const kalp = kaydetDugmesi(e);
+    const seansSaatleri = (liste) => [...new Set(liste.filter((s) => s.saatVar).map((s) => B.saat(s.baslangic)))];
+    const saatler = seansSaatleri(seanslari(e));
+    /* Gün içinde bir kısmı başladıysa satırda kalan saatler yazılır. */
+    const kalan = seansSaatleri(seanslari(e).filter((s) => new Date(s.baslangic) >= Date.now()));
+    const yazilacak = kalan.length && kalan.length < saatler.length ? kalan : saatler;
+    const salonlar = new Set(seanslari(e).map((s) => s.mekan?.ad).filter(Boolean)).size;
+    const baslik = `${saatler.length} seans${yazilacak.length < saatler.length ? ', kalan' : ''}`;
+    const seansYazi = saatler.length > 1 ? `${baslik}: ${yazilacak.slice(0, 5).join(', ')}${yazilacak.length > 5 ? ' …' : ''}${salonlar > 1 ? ` (${salonlar} salon)` : ''}` : null;
     if (!nedenler) { const s = dinlenen(e); if (s) nedenler = [dinlemeYazi(e, s)]; }
     const bilgi = [e.kategori, e.ucretsiz === true ? 'Ücretsiz' : null,
       suren ? 'Devam ediyor' : (gecti(e) ? 'Başladı' : null)].filter(Boolean).join(' · ');
@@ -241,18 +322,20 @@
     const saat = gunYazi || saatYazi ? el('span', { class: 'saat' }, gunYazi ? [el('small', {}, gunYazi), saatYazi] : saatYazi) : null;
     return el('li', { class: 'satir' + (gorselli ? ' afisli' : '') + (!suren && gecti(e) ? ' gecti' : '') },
       gorselli ? null : saat,
-      el('button', { type: 'button', class: 'ac', onclick: () => detay(e) },
+      el('button', { type: 'button', class: 'ac', onclick: () => detay(e, donus) },
         gorselli ? afisKutu(e) : null,
         el('span', { class: 'ac-yazi' }, gorselli ? saat : null, el('h3', {}, e.ad),
           yer && el('span', { class: 'yer' }, yer),
           el('span', { class: 'alt-yazi' }, bilgi),
-          seanslar?.length ? el('span', { class: 'alt-yazi' }, 'Diğer seanslar: ' + seanslar.join(', ')) : null,
+          seansYazi ? el('span', { class: 'alt-yazi' }, seansYazi) : null,
           nedenler?.length ? el('span', { class: 'neden' }, nedenler.slice(0, 2).join(' · ')) : null)),
       kalp);
   }
 
   /* ---------- karşılama ve günün önerisi ---------- */
-  const RUHLAR = { 'Enerjiğim': ['Konser', 'Festival', 'Spor'], 'Sakinim': ['Sergi', 'Film'], 'Gülmek istiyorum': ['Stand-up'], 'Sahne havasındayım': ['Sahne'] };
+  const RUHLAR = { 'Enerjiğim': ['Konser', 'Festival', 'Spor'], 'Sakinim': ['Sergi', 'Film'], 'Gülmek istiyorum': ['Stand-up', 'Film', 'Sahne'], 'Sahne havasındayım': ['Sahne'] };
+  const GULME_BOLUMLERI = [[3, 'Stand-up ve komedi'], [2, 'Film'], [1, 'Diğer sahne oyunları']];
+  const GULME_NEDENI = { 3: 'Komedi', 2: 'Film', 1: 'Sahne oyunu; komedi olduğu belirtilmemiş' };
   /* Rehber sayfaları sabit bağlantı; içeriklerini yayıncıları günceller. */
   const REHBERLER = [['Oggusto: en yeni mekânlar', 'https://www.oggusto.com/gastronomi/istanbul/istanbulun-en-yeni-mekanlari'],
     ['theMagger: yeni açılanlar', 'https://www.themagger.com/istanbulda-yeni-acilan-mekanlar/']];
@@ -379,20 +462,33 @@
     const bugun = B.gun(Date.now());
     const kayit = depo.al('ruh', null);
     const ruh = kayit?.gun === bugun && RUHLAR[kayit.deger] ? kayit.deger : '';
+    const gulme = ruh === 'Gülmek istiyorum';
     const adaylar = (g) => {
-      const liste = gununListesiTum(g).filter((e) => !gecti(e) && (!ruh || RUHLAR[ruh].includes(e.kategori)));
+      const liste = gununListesiTum(g).filter((e) => !gecti(e) && (!ruh || (gulme ? B.gulmeSirasi(e) > 0 : RUHLAR[ruh].includes(e.kategori))));
       const sayac = {};
       for (const k of Object.values(durum.zevk)) sayac[k] = (sayac[k] || 0) + 1;
       const yerler = gidilenYerler();
       /* Eşit puanlılar her gün farklı sırayla gelir. */
       const karisik = (e) => [...(g + e.id)].reduce((a, h) => (a * 31 + h.charCodeAt(0)) % 100003, 7);
       return liste.map((e) => ({ e, ...B.oneri(e, durum.tercih, yerler, sayac, durum.sanatcilar) }))
-        .sort((a, b) => b.puan - a.puan || karisik(a.e) - karisik(b.e));
+        .sort((a, b) => (gulme ? B.gulmeSirasi(b.e) - B.gulmeSirasi(a.e) : 0) || b.puan - a.puan || karisik(a.e) - karisik(b.e));
     };
     let havuz = adaylar(bugun), yarin = false;
     if (!havuz.length) { havuz = adaylar(B.gunEkle(bugun, 1)); yarin = true; }
     const x = havuz.length ? havuz[oneriSirasi % havuz.length] : null;
     const yenile = () => { kutu.replaceWith(oneriBolumu()); };
+    const satirlar = (parca) => el('ul', { class: 'liste' }, [...parca].sort((a, b) => new Date(a.e.baslangic) - new Date(b.e.baslangic))
+      .map((y) => satir(y.e, false, null, yarin ? 'Yarın' : null)));
+    /* Bir hava seçiliyse uyanların hepsi de açılıp görülebilir. */
+    const hepsi = () => {
+      const d = el('details', { class: 'ruh-hepsi', open: durum.ruhAcik, ontoggle: (o) => { durum.ruhAcik = o.target.open; } },
+        el('summary', {}, `${yarin ? 'Yarın uyanların' : 'Uyanların'} hepsini gör (${havuz.length})`),
+        gulme ? GULME_BOLUMLERI.map(([sira, ad]) => {
+          const parca = havuz.filter((y) => B.gulmeSirasi(y.e) === sira);
+          return parca.length ? [el('h3', { class: 'bolum' }, `${ad} (${parca.length})`), satirlar(parca)] : null;
+        }).flat(Infinity).filter(Boolean) : satirlar(havuz));
+      return d;
+    };
     const kutu = el('section', { id: 'oneri' },
       el('h2', {}, 'Bugün nasılsın?'),
       el('div', { class: 'cipler ruhlar', role: 'group', 'aria-label': 'Ruh hali' }, Object.keys(RUHLAR).map((r) =>
@@ -404,10 +500,13 @@
         afis(x.e) ? null : el('span', { class: 'saat' }, x.e.saatVar ? B.saat(x.e.baslangic) : '—'),
         el('h3', {}, x.e.ad),
         el('span', { class: 'yer' }, (yarin ? 'Yarın. ' : '') + (afis(x.e) && x.e.saatVar ? B.saat(x.e.baslangic) + ' · ' : '') + (yerYazi(x.e.mekan) || x.e.kategori)),
-        el('span', { class: 'neden' }, x.nedenler.length ? x.nedenler.slice(0, 2).join(' · ') : 'Senin için bunu seçtim'),
+        el('span', { class: 'neden' }, [gulme ? GULME_NEDENI[B.gulmeSirasi(x.e)] : null, ...x.nedenler].filter(Boolean).slice(0, 2).join(' · ') || 'Senin için bunu seçtim'),
         el('div', { class: 'sira' }, dugme('Ayrıntılar', () => detay(x.e), 'ana'),
           havuz.length > 1 && dugme('Başka öner', () => { oneriSirasi++; yenile(); })))
-        : el('p', { class: 'bos' }, ruh ? 'Bu havaya uyan bir etkinlik bulamadım. Başka birini seç.' : 'Şu an önerecek bir etkinlik görünmüyor.'));
+        : el('p', { class: 'bos' }, ruh ? 'Bu havaya uyan bir etkinlik bulamadım. Başka birini seç.' : 'Şu an önerecek bir etkinlik görünmüyor.'),
+      ruh && havuz.length > 1 ? hepsi() : null,
+      gulme && !havuz.some((y) => y.e.kategori === 'Film') ? el('div', { class: 'sira' },
+        dis('Vizyondaki komedi filmlerine bak', 'https://www.google.com/search?q=' + encodeURIComponent('İstanbul vizyondaki komedi filmleri seans'), 'dugme')) : null);
     return kutu;
   }
 
@@ -762,23 +861,13 @@
 
   /* Günün dilimlerine ayrılmış liste. Uzun dilimler kısaltılır; aramada hepsi görünür. */
   function dilimliListe(hamListe, gunAnahtari) {
-    /* Aynı ad ve mekândaki seanslar ilk saatin satırında toplanır. */
-    const tek = new Map(), seanslar = new Map();
-    for (const e of hamListe) {
-      const k = B.sade(e.ad) + '|' + B.sade(e.mekan?.ad);
-      if (!tek.has(k)) { tek.set(k, e); continue; }
-      const ilk = tek.get(k), s = seanslar.get(ilk.id) || [];
-      /* Aynı saatte iki kayıt ayrı salonlar olabilir; ayrı satır kalır. */
-      if (!e.saatVar || !ilk.saatVar || e.baslangic === ilk.baslangic || s.includes(B.saat(e.baslangic))) tek.set(e.id, e);
-      else seanslar.set(ilk.id, s.concat(B.saat(e.baslangic)));
-    }
-    const liste = [...tek.values()].sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
+    const liste = [...hamListe].sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
     return ['Gece', ...DILIMLER, 'Saati belli değil'].flatMap((ad) => {
       const grup = liste.filter((e) => (e.saatVar ? B.dilim(B.saat(e.baslangic)) : 'Saati belli değil') === ad);
       if (!grup.length) return [];
       const anahtar = gunAnahtari + ad;
       const gosterilen = durum.filtre.ara || durum.acik.has(anahtar) ? grup : grup.slice(0, ILK_ADET);
-      return [el('h2', {}, ad), el('ul', { class: 'liste' }, gosterilen.map((e) => satir(e, false, null, null, seanslar.get(e.id)))),
+      return [el('h2', {}, ad), el('ul', { class: 'liste' }, gosterilen.map((e) => satir(e))),
         grup.length > gosterilen.length ? dugme(`${grup.length - gosterilen.length} etkinlik daha göster`, () => { durum.acik.add(anahtar); sonuclariCiz(); }, 'daha') : null];
     });
   }
@@ -792,17 +881,7 @@
     const { baslayan, suren } = gununListesi(g);
     const gelecek = baslayan.filter((e) => !gecti(e)), baslamis = baslayan.filter(gecti);
     const parca = [];
-    /* Kaydedilenler güne bağlı değildir: yaklaşan hepsi, gün adıyla listelenir. */
-    if (durum.filtre.favori) {
-      const yaklasan = durum.veri.etkinlikler.filter((e) => durum.favori.has(e.id) && B.gun(e.bitis || e.baslangic) >= bugun);
-      /* Arama ve diğer filtreler burada da geçerlidir. */
-      const kayitli = yaklasan.filter(uyar).sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
-      kutu.replaceChildren(el('h2', {}, 'Kaydettiklerim'), kayitli.length
-        ? el('ul', { class: 'liste' }, kayitli.map((e) => { const suruyor = B.gun(e.baslangic) < bugun; return satir(e, suruyor, null, suruyor ? null : gunKisa(B.gun(e.baslangic))); }))
-        : el('p', { class: 'bos' }, yaklasan.length ? 'Bu aramaya ya da filtreye uyan kaydın yok.' : 'Henüz yaklaşan bir kaydın yok. Bir etkinliğin kalbine dokun.'),
-        dugme('Bütün etkinliklere dön', () => filtreDegis('favori', false), 'daha'));
-      return;
-    }
+    if (durum.filtre.ilce || durum.filtre.mekan) parca.push(el('p', { class: 'alt-yazi' }, 'Salonu bilinmeyen etkinlikler bu süzgeçte görünmez.'));
     if (hafta) parca.push(sanaGoreBolumu(gelecek, 3));
     parca.push(...dilimliListe(gelecek, g));
     if (!gelecek.length && baslamis.length) parca.push(el('p', { class: 'bos' }, 'Bu seçimle başlamamış etkinlik kalmadı.'));
@@ -855,7 +934,7 @@
     const ilceler = ilceVar ? sirala([...ILCELER, ...durum.veri.etkinlikler.map((e) => e.mekan?.ilce)
       .filter((x) => x && !ILCELER.some((i) => B.sade(i) === B.sade(x)))]) : [];
     if (f.ilce && !ilceler.includes(f.ilce)) f.ilce = '';
-    const sahneler = sirala(durum.veri.etkinlikler.filter((e) => !f.ilce || B.sade(e.mekan?.ilce) === B.sade(f.ilce))
+    const sahneler = sirala(durum.veri.etkinlikler.flatMap(seanslari).filter((e) => !f.ilce || B.sade(e.mekan?.ilce) === B.sade(f.ilce))
       .map((e) => e.mekan?.ad));
     if (f.mekan && !sahneler.includes(f.mekan)) f.mekan = '';
     /* Kaynakta bulunmayan bilgiye ait filtre gösterilmez ve uygulanmaz. */
@@ -879,11 +958,10 @@
       sahneler.length > 0 && secim('mekan', 'Tüm sahne ve arenalar', f.mekan, sahneler),
       ucretVar && cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz))].filter(Boolean);
     return [
-      hafta ? (f.favori ? null : gunSecici()) : el('h2', {}, 'Bugün ne var?'),
+      hafta ? gunSecici() : el('h2', {}, 'Bugün ne var?'),
       el('div', { class: 'cipler', role: 'group', 'aria-label': 'Tür' },
-        cip('Hepsi', !f.kategori && !f.favori, () => { durum.filtre.favori = false; filtreDegis('kategori', ''); }),
-        KATEGORILER.filter((k) => eldeki.has(k) || f.kategori === k).map((k) => cip(k, f.kategori === k && !f.favori, () => { const secili = f.kategori === k && !f.favori; durum.filtre.favori = false; filtreDegis('kategori', secili ? '' : k); })),
-        cip('♥ Kaydettiklerim', f.favori, () => filtreDegis('favori', !f.favori))),
+        cip('Hepsi', !f.kategori, () => filtreDegis('kategori', '')),
+        KATEGORILER.filter((k) => eldeki.has(k) || f.kategori === k).map((k) => cip(k, f.kategori === k, () => filtreDegis('kategori', f.kategori === k ? '' : k)))),
       el('input', { type: 'search', id: 'ara', placeholder: 'Etkinlik ya da mekân ara', 'aria-label': 'Ara', value: f.ara, oninput: (o) => filtreDegis('ara', o.target.value) }),
       ek.length ? el('div', { class: 'sira' }, ek) : null,
       el('div', { id: 'sonuclar' })
@@ -899,15 +977,19 @@
   }
   const tamAdres = (m) => [m?.ad, m?.adres, m?.semt, m?.ilce, 'İstanbul'].filter(Boolean).join(', ');
 
-  /* Telefonun kendi takvimi (Apple Takvim vb.) için .ics dosyası. */
-  function icsIndir(e) {
+  /* Telefonun kendi takvimi (Apple Takvim vb.) için .ics dosyası. Saati belli olmayan, tüm gün olarak yazılır. */
+  function icsIndir(...liste) {
     const z = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
     const k = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
-    const bas = new Date(e.baslangic);
-    const metin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', 'BEGIN:VEVENT',
-      `UID:${e.id}@bu-aksam-nereye`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(bas)}`, `DTEND:${z(e.bitis || +bas + 2 * 36e5)}`,
-      `SUMMARY:${k(e.ad)}`, `LOCATION:${k(tamAdres(e.mekan))}`, e.url ? `URL:${e.url}` : null, 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
-    const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: 'etkinlik.ics' });
+    const olay = (e) => {
+      const bas = new Date(e.baslangic), gunu = B.gun(bas).replace(/-/g, '');
+      return ['BEGIN:VEVENT', `UID:${e.id}@bu-aksam-nereye`, `DTSTAMP:${z(Date.now())}`,
+        e.saatVar ? `DTSTART:${z(bas)}` : `DTSTART;VALUE=DATE:${gunu}`,
+        e.saatVar ? `DTEND:${z(e.bitis || +bas + 2 * 36e5)}` : null,
+        `SUMMARY:${k(e.ad)}`, `LOCATION:${k(tamAdres(e.mekan))}`, e.url ? `URL:${e.url}` : null, 'END:VEVENT'];
+    };
+    const metin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', ...liste.flatMap(olay), 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: liste.length > 1 ? 'kaydettiklerim.ics' : 'etkinlik.ics' });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
@@ -1042,16 +1124,16 @@
   function bilgiKutusu(e) {
     const m = e.mekan || {};
     const satirlar = [
-      ['Yer', m.ad], ['Adres', m.adres], ['Semt', m.semt], ['İlçe / il', [m.ilce, m.il].filter(Boolean).join(', ')],
+      ['Yer', m.ad && m.kaynak === 'duyuru' ? `${m.ad} (duyuru metninden; gitmeden kontrol et)` : m.ad], ['Adres', m.adres], ['Semt', m.semt], ['İlçe / il', [m.ilce, m.il].filter(Boolean).join(', ')],
       ['Fiyat', e.ucretsiz === true ? 'Ücretsiz' : e.ucretsiz === false ? 'Ücretli. Tutar bilet sayfasında.' : null]
     ].filter(([, v]) => v);
     return satirlar.length ? el('dl', { class: 'bilgi' }, satirlar.map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])) : null;
   }
 
   function gittikDugmesi(e) {
-    const var_ = () => durum.gidilen.some((g) => g.id === e.id);
+    const var_ = () => gittikMi(e);
     const b = dugme(var_() ? '✓ Gittik' : 'Buna gittik', () => {
-      durum.gidilen = var_() ? durum.gidilen.filter((g) => g.id !== e.id)
+      durum.gidilen = var_() ? durum.gidilen.filter((g) => !kimlikler(e).includes(g.id))
         : durum.gidilen.concat({ id: e.id, ad: e.ad, kategori: e.kategori, baslangic: e.baslangic, mekan: { ...e.mekan } });
       depo.yaz('gidilen', durum.gidilen); zevkYaz(e);
       b.textContent = var_() ? '✓ Gittik' : 'Buna gittik';
@@ -1062,7 +1144,9 @@
   }
   const haritaAra = (sorgu) => 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: sorgu });
 
-  function detay(e) {
+  /* secilen: birden çok seansı olan etkinlikte dokunulan saat. */
+  function detay(ana, donus, secilen) {
+    const e = secilen ? seansGorunumu(ana, secilen) : ana;
     const m = e.mekan || {};
     const yer = [m.ad, m.semt, m.ilce, 'İstanbul'].filter(Boolean).join(' ');
     const yerBilinir = !!(m.ad || m.semt || m.ilce) && m.ad !== 'Çevrim içi';
@@ -1072,13 +1156,16 @@
       .filter(({ m: x, km }) => km != null ? km <= 1.5 : (x.semt && [m.semt, m.ilce].some((b) => b && B.sade(b) === B.sade(x.semt))))
       .sort((a, b) => Number(!!b.m.gittik) - Number(!!a.m.gittik) || (a.km ?? 9) - (b.km ?? 9));
     const canli = el('div', {});
-    const seans = durum.veri.etkinlikler.filter((x) => x.id !== e.id && x.saatVar && e.saatVar && x.baslangic !== e.baslangic && B.gun(x.baslangic) === B.gun(e.baslangic)
-      && B.sade(x.ad) === B.sade(e.ad) && B.sade(x.mekan?.ad) === B.sade(m.ad))
-      .sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
+    const ayni = (a, b) => a.baslangic === b.baslangic && (a.mekan?.ad || '') === (b.mekan?.ad || '');
+    const seans = seanslari(ana).filter((s, i, hepsi) => s.saatVar && hepsi.findIndex((x) => ayni(x, s)) === i);
+    const salonFarkli = new Set(seans.map((s) => s.mekan?.ad || '')).size > 1;
     pencereAc(e.ad,
+      donus ? dugme('Kaydettiklerime dön', donus, 'metin-dugme') : null,
       el('p', {}, `${tarihYazi(e)} · ${e.kategori}`),
-      seans.length ? el('div', { class: 'sira', role: 'group', 'aria-label': 'Aynı günün diğer seansları' }, el('span', { class: 'alt-yazi' }, 'Diğer seanslar'),
-        seans.map((x) => dugme(B.saat(x.baslangic), () => detay(x)))) : null,
+      seans.length > 1 ? el('div', { class: 'secenekler', role: 'group', 'aria-label': 'Aynı günün seansları' }, seans.map((s) =>
+        el('button', { type: 'button', class: 'cip', 'aria-pressed': String(ayni(s, e)), onclick: () => detay(ana, donus, s) },
+          B.saat(s.baslangic) + (salonFarkli && s.mekan?.ad ? ' ' + s.mekan.ad : '')))) : null,
+      el('div', { class: 'sira' }, kaydetDugmesi(e, true, !!secilen)),
       afis(e) ? afisResmi(e, { class: 'afis' }) : null,
       sanatci ? el('p', { class: 'neden' }, dinlemeYazi(e, sanatci)) : null,
       bilgiKutusu(e),
@@ -1302,6 +1389,7 @@
     const gorunum = durum.sekme === 'mekanlar' ? mekanGorunumu() : ['gundem', 'spotify'].includes(durum.sekme) ? [] : etkinlikGorunumu();
     $('ana').replaceChildren(...gorunum.flat(Infinity).filter(Boolean));
     sonuclariCiz();
+    kayitSayisi();
     if (odak) $(odak)?.focus();
   }
 
@@ -1322,6 +1410,7 @@
   function sekmeAc(ad) { durum.sekme = ad; ciz(); window.scrollTo(0, 0); }
   document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.sekme)));
   $('ayar-ac').addEventListener('click', ayarAc);
+  $('kayit-ac').addEventListener('click', kayitAc);
   $('uyari-ac').addEventListener('click', uyariAc);
 
   yukle().then(() => {

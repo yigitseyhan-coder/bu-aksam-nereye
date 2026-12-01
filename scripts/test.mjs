@@ -46,6 +46,57 @@ test('aynı etkinlik tek kart, farklı seans iki kart', () => {
   assert.equal(r[0].biletUrl, 'https://x.test/b');
 });
 
+test('adında stand up geçen gösteri tiyatro etiketli olsa da stand-up sayılır', () => {
+  assert.equal(B.kategoriBul(['Tiyatro'], 'Ali Veli Stand-Up Gösterisi'), 'Stand-up');
+  assert.equal(B.kategoriBul(['Spor'], 'Stand Up Paddle Turu'), 'Spor');
+  assert.equal(B.kategoriBul(['Tiyatro'], 'Hamlet'), 'Sahne');
+});
+
+test('gülme sırası: komedi, sonra film, sonra diğer sahne', () => {
+  const s = (kategori, ad, metin) => B.gulmeSirasi({ kategori, ad, komik: B.komikMi(kategori, ad, metin) });
+  assert.equal(s('Stand-up', 'Gece'), 3);
+  assert.equal(s('Sahne', 'Evlilik Oyunu', 'Kahkaha dolu iki perdelik bir komedi.'), 3);
+  assert.equal(s('Film', 'Uzun Yol'), 2);
+  assert.equal(s('Sahne', 'Trajikomik Olmayan Oyun', 'Ağır bir dram.'), 1);
+  assert.equal(s('Sahne', 'Aile Dramı', 'Kavgaları, kahkahaları ve kırgınlıkları ile bir aile.'), 1);
+  assert.equal(s('Konser', 'Komik Şarkılar'), 0);
+});
+
+test('salon adı: yalnızca ad ya da "orada" kullanımı; belirsizse boş', () => {
+  const S = [{ ad: 'Zorlu PSM', ilce: 'Beşiktaş' }, { ad: 'Jolly Joker', sube: true }, { ad: 'Babylon', ilce: 'Şişli', baglam: true },
+    { ad: 'The Wall', sube: true, baglam: true }, { ad: 'Süreyya Operası', ilce: 'Kadıköy' }];
+  const bul = (ad, metin) => B.salonBul(ad, metin, S);
+  assert.deepEqual(bul('Konser', 'Grup 3 Aralık’ta Zorlu PSM’de sahnede.'), { ad: 'Zorlu PSM', ilce: 'Beşiktaş' });
+  assert.deepEqual(bul('Süreyya Operası Resitali', ''), { ad: 'Süreyya Operası', ilce: 'Kadıköy' });
+  assert.deepEqual(bul('Konser', 'Sanatçı 4 Aralık’ta Jolly Joker Atakent Tema’da...'), { ad: 'Jolly Joker Atakent Tema', ilce: null });
+  assert.deepEqual(bul('Konser', 'Jolly Joker’da bu hafta.'), { ad: 'Jolly Joker', ilce: null });
+  assert.deepEqual(bul('Konser', 'Sevilen grup 3 Aralık akşamı Jolly Joker Kartal İstMarina sahnesinde.'), { ad: 'Jolly Joker Kartal İstMarina', ilce: 'Kartal' });
+  assert.deepEqual(bul('Konser', '3 Aralık akşamı Zorlu PSM Turkcell Platinum Sahnesi’nde.'), { ad: 'Zorlu PSM', ilce: 'Beşiktaş' });
+  assert.equal(bul('Pink Floyd The Wall Gecesi', 'Albüm baştan sona.'), null);
+  assert.equal(bul('Konser', 'Daha önce Babylon ve Zorlu çevresinde çalan grup.'), null);
+  assert.equal(bul('Turne', 'Önce Zorlu PSM’de, ertesi hafta Süreyya Operası’nda.'), null);
+  assert.equal(bul('Konser', '3 Aralık akşamı Ana sahnesinde.'), null);
+});
+
+test('aynı günün aynı adlı kayıtları tek etkinlik olur; sıradaki seans görünür', () => {
+  const e = (id, saat, ek = {}) => ({ id, ad: 'Buz Seansı', baslangic: `2026-12-01T${saat}:00+03:00`, saatVar: true, mekan: { ad: null }, url: 'https://x.test/' + id, ...ek });
+  let simdi = Date.parse('2026-12-01T09:00:00+03:00');
+  const liste = [e('b', '14:00', { gorsel: 'https://x.test/b.jpg' }), e('a', '11:00'), e('c', '18:00', { mekan: { ad: 'Buz Adası' } }),
+    e('d', '11:00', { baslangic: '2026-12-02T11:00:00+03:00' })];
+  const r = B.gunlukBirlestir(liste, () => simdi);
+  assert.deepEqual(r.map((x) => x.id), ['a', 'd']);
+  assert.deepEqual(r[0].idler, ['a', 'b', 'c']);
+  assert.equal(B.saat(r[0].baslangic), '11:00');
+  assert.equal(r[0].mekan.ad, 'Buz Adası');
+  assert.equal(r[0].gorsel, 'https://x.test/b.jpg');
+  simdi = Date.parse('2026-12-01T12:00:00+03:00');
+  assert.equal(B.saat(r[0].baslangic), '14:00');
+  assert.equal(r[0].url, 'https://x.test/b');
+  simdi = Date.parse('2026-12-01T23:00:00+03:00');
+  assert.equal(B.saat(r[0].baslangic), '18:00');
+  assert.equal(B.gunlukBirlestir(r, () => simdi)[0].seanslar.length, 3);
+});
+
 test('güvensiz bağlantılar reddedilir', () => {
   assert.equal(B.guvenliUrl('javascript:alert(1)'), null);
   assert.equal(B.guvenliUrl('data:text/html,x'), null);
@@ -134,6 +185,42 @@ test('RSS okunur', () => {
   assert.deepEqual(a.hamKategori, ['Konser']);
   assert.equal(a.gorsel, 'https://x.test/a.avif');
   assert.equal(B.cocukMu(b), true);
+});
+
+test('RSS duyurusundan salon ve komedi ipucu çıkar; duyuru metni saklanmaz', () => {
+  const xml = rssOrnek().replace('</category></item>', '</category><content:encoded><![CDATA[<p>Kahkaha dolu gece. Ekip 3 Aralık&rsquo;ta <b>Zorlu PSM</b>&rsquo;de.</p>]]></content:encoded></item>')
+    .replace('<category><![CDATA[Konser]]>', '<category><![CDATA[Tiyatro]]>');
+  const [a] = rssAyikla(xml, [{ ad: 'Zorlu PSM', ilce: 'Beşiktaş' }]);
+  assert.deepEqual([a.mekan.ad, a.mekan.ilce, a.mekan.kaynak, a.komik], ['Zorlu PSM', 'Beşiktaş', 'duyuru', true]);
+  assert.ok(!JSON.stringify(a).includes('Kahkaha'));
+});
+
+test('salon numarası bilinen mekân, akışın mekân süzgeciyle işaretlenir; sorgu düşse de liste yazılır', async (t) => {
+  const kok = await mkdtemp(path.join(os.tmpdir(), 'ban-'));
+  await mkdir(path.join(kok, 'data'));
+  await writeFile(path.join(kok, 'data/mekanlar.json'), '[]');
+  await writeFile(path.join(kok, 'data/salonlar.json'), JSON.stringify([{ ad: 'Arter', eio: [1271] }, { ad: 'Kapalı Salon', eio: [5] }]));
+  const gercek = globalThis.fetch;
+  for (const k of ['error', 'log', 'table', 'warn']) t.mock.method(console, k, () => {});
+  const sorulan = [];
+  try {
+    globalThis.fetch = async (u) => {
+      sorulan.push(String(u));
+      return String(u).endsWith('mekanIds=5') ? new Response('', { status: 404 }) : new Response(rssOrnek());
+    };
+    assert.equal(await calistir({ GUNDEM: 'kapali', HAVA: 'kapali', MEKAN_HABER: 'kapali' }, { kok, aralik: 0 }), 0);
+    const v = JSON.parse(await readFile(path.join(kok, 'data/events.json'), 'utf8'));
+    assert.deepEqual([v.etkinlikler[0].mekan.ad, v.etkinlikler[0].mekan.kaynak], ['Arter', 'liste']);
+    assert.ok(sorulan.includes('https://etkinlik.io/rss/sorgu?mekanIds=1271'));
+  } finally {
+    globalThis.fetch = gercek;
+    await rm(kok, { recursive: true, force: true });
+  }
+});
+
+test('depodaki salon listesi okunur ve her satırın adı vardır', async () => {
+  const s = JSON.parse(await readFile(new URL('../data/salonlar.json', import.meta.url), 'utf8'));
+  assert.ok(s.length > 30 && s.every((x) => x.ad && (!x.ilce || B.ILCELER.includes(x.ilce)) && (!x.eio || x.eio.every(Number.isInteger))));
 });
 
 test('anahtarsız çalışır: RSS verisi yazılır, bir liste düşerse bildirilir', async (t) => {
