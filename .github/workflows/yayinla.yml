@@ -1,0 +1,46 @@
+name: Etkinlikleri güncelle ve yayımla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3,11 * * *'   # İstanbul saatiyle 06:17 ve 14:17
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: yayin
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/test.mjs
+      - run: node scripts/fetch-events.mjs
+        env:
+          TM_API_KEY: ${{ secrets.TM_API_KEY }}
+          ETKINLIK_TOKEN: ${{ secrets.ETKINLIK_TOKEN }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      - run: node scripts/build.mjs
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+          GOOGLE_MAP_ID: ${{ vars.GOOGLE_MAP_ID }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: yayin
+        uses: actions/deploy-pages@v4
