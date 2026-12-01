@@ -1,0 +1,174 @@
+// Etkinlikleri resmi API'lerden çeker ve data/events.json dosyasını yazar. Bağımlılık yok (Node 20+).
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import '../lib.js';
+
+const B = globalThis.BAN;
+const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GUN_SAYISI = 8;
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Hata mesajlarında adres yazılmaz: adreslerde anahtar olabilir. */
+async function iste(url, basliklar = {}, deneme = 3) {
+  for (let i = 1; ; i++) {
+    let r;
+    try { r = await fetch(url, { headers: { Accept: 'application/json', ...basliklar }, signal: AbortSignal.timeout(20000) }); }
+    catch { if (i >= deneme) throw new Error(`${new URL(url).host}: bağlantı kurulamadı`); await bekle(1000 * i); continue; }
+    if (r.ok) return r.json();
+    if ((r.status === 429 || r.status >= 500) && i < deneme) { await bekle(1500 * i); continue; }
+    throw new Error(`${new URL(url).host}: HTTP ${r.status}`);
+  }
+}
+
+const sayi = (x) => (x === null || x === undefined || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
+const metin = (x) => (typeof x === 'string' ? x : x?.name ?? null);
+
+export function tmDonustur(e) {
+  const d = e.dates?.start || {};
+  if (!d.localDate && !d.dateTime) return null;
+  if (['cancelled', 'canceled', 'postponed'].includes(e.dates?.status?.code)) return null;
+  const v = e._embedded?.venues?.[0] || {};
+  if (!B.sade(v.city?.name).includes('istanbul')) return null;
+  const saatVar = !!(d.dateTime || d.localTime) && !d.noSpecificTime && !d.timeTBA;
+  const baslangic = d.dateTime || `${d.localDate}T${d.localTime || '12:00:00'}+03:00`;
+  const ham = (e.classifications || []).flatMap((c) => [c.genre?.name, c.subGenre?.name, c.segment?.name, c.family ? 'Family' : null]).filter((x) => x && x !== 'Undefined');
+  const gorsel = (e.images || []).filter((i) => i.width >= 600).sort((a, b) => a.width - b.width)[0];
+  const url = B.guvenliUrl(e.url);
+  return {
+    id: 'tm-' + e.id, kaynak: 'Ticketmaster', ad: e.name, baslangic, saatVar,
+    bitis: e.dates?.end?.dateTime || null, hamKategori: ham, kategori: B.kategoriBul(ham, e.name),
+    mekan: { ad: v.name || null, semt: null, lat: sayi(v.location?.latitude), lng: sayi(v.location?.longitude) },
+    url, biletUrl: url, gorsel: gorsel?.url || null, ucretsiz: null
+  };
+}
+
+const tarih = (s) => {
+  if (!s) return null;
+  const t = String(s).replace(' ', 'T');
+  const tam = /([zZ]|[+-]\d{2}:?\d{2})$/.test(t) ? t : t + '+03:00';
+  return Number.isNaN(Date.parse(tam)) ? null : tam;
+};
+
+/* Mekân alan adları resmi belgeden doğrulanamadı; olası adların hepsi denenir. "--tani" ile kontrol et. */
+export function etkinlikDonustur(e) {
+  const baslangic = tarih(e.start);
+  if (!baslangic || !e.name) return null;
+  const v = e.venue || e.venue_data || {};
+  const ham = [metin(e.format), metin(e.category)].filter(Boolean);
+  const etiketler = (e.tags || []).map(metin).filter(Boolean);
+  return {
+    id: 'eio-' + e.id, kaynak: 'Etkinlik.io', ad: e.name, baslangic, saatVar: true, bitis: tarih(e.end),
+    hamKategori: [...ham, ...etiketler.filter((t) => /çocuk|cocuk|kids/i.test(t))], kategori: B.kategoriBul(ham, e.name),
+    mekan: { ad: v.name || null, semt: metin(v.district) || metin(v.neighborhood), lat: sayi(v.lat ?? v.latitude), lng: sayi(v.lng ?? v.lon ?? v.longitude) },
+    url: B.guvenliUrl(e.url), biletUrl: B.guvenliUrl(e.ticket_url), gorsel: B.guvenliUrl(e.poster_url),
+    ucretsiz: typeof e.is_free === 'boolean' ? e.is_free : null
+  };
+}
+
+async function ticketmaster(anahtar, bas, son) {
+  const hepsi = [];
+  const z = (d) => d.toISOString().slice(0, 19) + 'Z';
+  for (let sayfa = 0; sayfa < 10; sayfa++) {
+    const q = new URLSearchParams({ apikey: anahtar, countryCode: 'TR', locale: '*', size: '100', page: String(sayfa), sort: 'date,asc', startDateTime: z(bas), endDateTime: z(son) });
+    const j = await iste('https://app.ticketmaster.com/discovery/v2/events.json?' + q);
+    if (!j.page) throw new Error('Ticketmaster: beklenmeyen yanıt');
+    hepsi.push(...(j._embedded?.events || []));
+    if (sayfa + 1 >= j.page.totalPages) break;
+    if (sayfa === 9) console.warn('Uyarı: Ticketmaster sayfa sınırına ulaşıldı, liste eksik olabilir.');
+    await bekle(300);
+  }
+  return hepsi.map(tmDonustur).filter(Boolean);
+}
+
+const dizi = (j) => (Array.isArray(j) ? j : j?.items || j?.data);
+
+async function etkinlikio(token, bas, son, tani) {
+  const h = { 'X-Etkinlik-Token': token };
+  const sehirler = dizi(await iste('https://etkinlik.io/api/v2/cities', h));
+  const ist = sehirler?.find((c) => B.sade(c.name) === 'istanbul');
+  if (!ist) throw new Error('Etkinlik.io: İstanbul şehir kaydı bulunamadı');
+  const hepsi = [];
+  for (let sayfa = 0; sayfa < 40; sayfa++) {
+    const q = new URLSearchParams({ city_ids: String(ist.id), sort_by: 'upcoming', take: '50', skip: String(sayfa * 50) });
+    const j = dizi(await iste('https://etkinlik.io/api/v2/events?' + q, h));
+    if (!j) throw new Error('Etkinlik.io: beklenmeyen yanıt');
+    if (tani && sayfa === 0) console.log('Örnek kayıt:', JSON.stringify(j[0], null, 2));
+    const donusen = j.map(etkinlikDonustur).filter(Boolean);
+    hepsi.push(...donusen.filter((e) => new Date(e.baslangic) <= son && new Date(e.bitis || e.baslangic) >= bas));
+    if (j.length < 50 || (donusen.length && donusen.every((e) => new Date(e.baslangic) > son))) break;
+    if (sayfa === 39) console.warn('Uyarı: Etkinlik.io sayfa sınırına ulaşıldı, liste eksik olabilir.');
+    await bekle(300);
+  }
+  return hepsi;
+}
+
+async function tmdb(token) {
+  const j = await iste('https://api.themoviedb.org/3/movie/now_playing?language=tr-TR&region=TR&page=1', { Authorization: 'Bearer ' + token });
+  if (!Array.isArray(j.results)) throw new Error('TMDB: beklenmeyen yanıt');
+  return j.results.slice(0, 20).map((f) => ({ ad: f.title }));
+}
+
+/* İsteğe bağlı: yalnızca işletme / içerik üretici hesapları okunur. */
+async function instagram(kimlik, token, mekanlar) {
+  const sonuc = {};
+  let hata = 0;
+  const adlar = [...new Set(mekanlar.map((m) => String(m.instagram || '').replace(/^.*instagram\.com\//, '').replace(/^@/, '').split(/[/?]/)[0]).filter((a) => /^[\w.]{1,30}$/.test(a)))];
+  for (const ad of adlar) {
+    try {
+      const q = new URLSearchParams({ fields: `business_discovery.username(${ad}){media.limit(1){permalink,caption,timestamp}}`, access_token: token });
+      const j = await iste(`https://graph.facebook.com/v27.0/${encodeURIComponent(kimlik)}?${q}`);
+      const m = j.business_discovery?.media?.data?.[0];
+      if (m) sonuc[ad] = { url: m.permalink, metin: (m.caption || '').slice(0, 140), zaman: m.timestamp };
+    } catch { hata++; }
+  }
+  if (adlar.length && hata === adlar.length) throw new Error('Instagram: hiçbir hesap okunamadı');
+  return sonuc;
+}
+
+export async function calistir(env = process.env, { tani = false, kok = KOK } = {}) {
+  if (!env.TM_API_KEY && !env.ETKINLIK_TOKEN) {
+    console.log('Etkinlik anahtarı yok: uygulama örnek veriyle çalışır.');
+    return 0;
+  }
+  const bugun = B.gun(Date.now());
+  const bas = new Date(bugun + 'T00:00:00+03:00');
+  const son = new Date(B.gunEkle(bugun, GUN_SAYISI - 1) + 'T23:59:59+03:00');
+  const kaynaklar = [];
+  const dene = async (ad, acik, is, bos) => {
+    if (!acik) { kaynaklar.push({ ad, durum: 'kapali', adet: 0 }); return bos; }
+    try {
+      const x = await is();
+      kaynaklar.push({ ad, durum: 'tamam', adet: Array.isArray(x) ? x.length : Object.keys(x).length });
+      return x;
+    } catch (h) { console.error(`${ad}: ${h.message}`); kaynaklar.push({ ad, durum: 'hata', adet: 0 }); return bos; }
+  };
+  const tm = await dene('Ticketmaster', env.TM_API_KEY, () => ticketmaster(env.TM_API_KEY, bas, son), []);
+  const eio = await dene('Etkinlik.io', env.ETKINLIK_TOKEN, () => etkinlikio(env.ETKINLIK_TOKEN, bas, son, tani), []);
+  if (!kaynaklar.some((k) => k.durum === 'tamam')) {
+    console.error('Hiçbir etkinlik kaynağı alınamadı. Eski dosyaya dokunulmadı.');
+    return 1;
+  }
+  const filmler = await dene('TMDB', env.TMDB_TOKEN, () => tmdb(env.TMDB_TOKEN), []);
+  let mekanlar = [];
+  try { mekanlar = JSON.parse(await readFile(path.join(kok, 'data/mekanlar.json'), 'utf8')); }
+  catch (h) { console.error('data/mekanlar.json okunamadı: ' + h.message); return 1; }
+  const ig = await dene('Instagram', env.IG_USER_ID && env.IG_TOKEN, () => instagram(env.IG_USER_ID, env.IG_TOKEN, mekanlar), {});
+
+  const elenen = [], kalan = [];
+  for (const e of [...tm, ...eio]) (B.cocukMu(e) ? elenen : kalan).push(e);
+  const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
+
+  await mkdir(path.join(kok, 'data'), { recursive: true });
+  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig }, null, 1));
+  await writeFile(path.join(kok, 'data/elenenler.json'), JSON.stringify(elenen.map((e) => ({ ad: e.ad, kategori: e.hamKategori, kaynak: e.kaynak })), null, 1));
+  const biletix = tm.filter((e) => /biletix\./i.test(e.url || '')).length;
+  console.log(`${etkinlikler.length} etkinlik yazıldı, ${elenen.length} çocuk etkinliği elendi.`);
+  console.log(`Ticketmaster: ${tm.length} İstanbul kaydı, ${biletix} tanesi biletix bağlantılı.`);
+  console.table(kaynaklar);
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = await calistir(process.env, { tani: process.argv.includes('--tani') });
+}

@@ -1,0 +1,457 @@
+(function () {
+  'use strict';
+  const B = window.BAN;
+  const C = window.BAN_CONFIG || {};
+  const ONIZLEME = !!window.BAN_ONIZLEME;
+  const $ = (id) => document.getElementById(id);
+  const KATEGORILER = ['Konser', 'Sahne', 'Stand-up', 'Film', 'Sergi', 'Festival', 'Spor', 'Diğer'];
+
+  /* Küçük DOM yardımcısı. Metinler her zaman textContent ile yazılır. */
+  function el(etiket, ozellik, ...cocuklar) {
+    const n = document.createElement(etiket);
+    for (const [k, v] of Object.entries(ozellik || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else if (k === 'class') n.className = v;
+      else if (k in n && k !== 'list') n[k] = v;
+      else n.setAttribute(k, v);
+    }
+    n.append(...cocuklar.flat().filter((c) => c != null && c !== false));
+    return n;
+  }
+  const dis = (metin, url, sinif) => el('a', { class: sinif, href: url, target: '_blank', rel: 'noopener noreferrer' }, metin);
+  const dugme = (metin, fn, sinif) => el('button', { type: 'button', class: 'dugme ' + (sinif || ''), onclick: fn }, metin);
+
+  const depo = {
+    al(k, v) { try { const x = localStorage.getItem('ban:' + k); return x ? JSON.parse(x) : v; } catch { return v; } },
+    yaz(k, v) { try { localStorage.setItem('ban:' + k, JSON.stringify(v)); return true; } catch { return false; } }
+  };
+
+  const durum = {
+    sekme: 'bugun',
+    veri: null,
+    temelMekanlar: [],
+    benim: depo.al('mekanlar', []),
+    favori: new Set(depo.al('favori', [])),
+    filtre: Object.assign({ kategori: '', yaka: '', semt: '', ucretsiz: false, favori: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
+    mekanFiltre: ''
+  };
+
+  /* ---------- veri ---------- */
+  async function json(yol) {
+    const r = await fetch(yol, { cache: 'no-store' });
+    if (!r.ok) { const h = new Error('HTTP ' + r.status); h.status = r.status; throw h; }
+    return r.json();
+  }
+
+  async function yukle() {
+    let uyari = '';
+    if (!ONIZLEME) {
+      try { durum.veri = await json('data/events.json'); }
+      catch (h) { if (h.status !== 404) uyari = 'Etkinlik verisi okunamadı. Bağlantını kontrol edip sayfayı yenile.'; }
+      try { durum.temelMekanlar = await json('data/mekanlar.json'); } catch { /* liste yoksa boş */ }
+    }
+    if (!durum.veri) {
+      durum.veri = window.BAN_ORNEK();
+      if (!durum.temelMekanlar.length) durum.temelMekanlar = durum.veri.mekanlar;
+      uyari = (uyari ? uyari + ' ' : '') + 'ÖRNEK VERİ: Buradaki etkinlik ve örnek mekânlar gerçek değil.';
+    } else {
+      const saatOnce = (Date.now() - new Date(durum.veri.uretildi)) / 36e5;
+      if (!(saatOnce < 24)) uyari = 'Liste 24 saatten eski. Gitmeden önce etkinlik sayfasından kontrol et.';
+      const bozuk = (durum.veri.kaynaklar || []).filter((k) => k.durum === 'hata').map((k) => k.ad);
+      if (bozuk.length) uyari += ` Şu kaynaklar alınamadı: ${bozuk.join(', ')}.`;
+    }
+    $('durum').textContent = uyari.trim();
+    $('durum').hidden = !uyari.trim();
+  }
+
+  function mekanlar() {
+    const h = new Map();
+    for (const m of durum.temelMekanlar) h.set(m.id || B.sade(m.ad), { ...m, id: m.id || B.sade(m.ad) });
+    for (const m of durum.benim) {
+      const once = h.get(m.id);
+      if (!once || (m.guncellendi || 0) >= (once.guncellendi || 0)) h.set(m.id, m);
+    }
+    return [...h.values()].filter((m) => !m.silindi);
+  }
+  function mekanKaydet(m) {
+    const yeni = { ...m, ornek: false, guncellendi: Date.now() };
+    durum.benim = durum.benim.filter((x) => x.id !== yeni.id).concat(yeni);
+    if (!depo.yaz('mekanlar', durum.benim)) alert2('Kaydedilemedi', 'Tarayıcı depolamaya izin vermiyor. Sayfa kapanınca bu değişiklik kaybolur.');
+  }
+
+  /* ---------- pencere ---------- */
+  const pencere = $('pencere');
+  function pencereAc(baslik, ...icerik) {
+    $('pencere-ic').replaceChildren(
+      dugme('Kapat', () => pencere.close(), 'hayalet kapat'),
+      el('h2', { id: 'pencere-baslik', style: 'margin-top:0' }, baslik),
+      ...icerik.flat().filter(Boolean));
+    if (!pencere.open) pencere.showModal();
+    pencere.scrollTop = 0;
+  }
+  const alert2 = (baslik, metin) => pencereAc(baslik, el('p', {}, metin));
+  pencere.addEventListener('click', (o) => { if (o.target === pencere) pencere.close(); });
+
+  function notGoster() {
+    const n = C.acilisNotu || {};
+    pencereAc(n.baslik || 'Merhaba', el('p', { class: 'not-metni' }, n.metin || ''), n.imza ? el('p', {}, n.imza) : null,
+      el('div', { class: 'sira' }, dugme('Bu akşama bak', () => pencere.close(), 'ana')));
+  }
+
+  /* ---------- etkinlikler ---------- */
+  function uyar(e) {
+    const f = durum.filtre;
+    if (f.kategori && e.kategori !== f.kategori) return false;
+    if (f.yaka && B.yaka(e.mekan?.lat, e.mekan?.lng) !== f.yaka) return false;
+    if (f.semt && e.mekan?.semt !== f.semt) return false;
+    if (f.ucretsiz && e.ucretsiz !== true) return false;
+    if (f.favori && !durum.favori.has(e.id)) return false;
+    if (f.ara && !B.sade(`${e.ad} ${e.mekan?.ad} ${e.mekan?.semt}`).includes(B.sade(f.ara))) return false;
+    return true;
+  }
+  const gecti = (e) => e.saatVar && new Date(e.baslangic) < Date.now();
+
+  function satir(e, suren) {
+    const kalp = el('button', { type: 'button', class: 'kalp', 'aria-label': 'Kaydet: ' + e.ad, 'aria-pressed': String(durum.favori.has(e.id)), onclick: () => {
+      durum.favori.has(e.id) ? durum.favori.delete(e.id) : durum.favori.add(e.id);
+      depo.yaz('favori', [...durum.favori]);
+      kalp.setAttribute('aria-pressed', String(durum.favori.has(e.id)));
+      kalp.textContent = durum.favori.has(e.id) ? '♥' : '♡';
+      if (durum.filtre.favori) sonuclariCiz();
+    } }, durum.favori.has(e.id) ? '♥' : '♡');
+    const bilgi = [e.mekan?.ad, e.mekan?.semt, e.kategori, e.ucretsiz === true ? 'Ücretsiz' : null,
+      suren ? 'Devam ediyor' : (gecti(e) ? 'Başladı' : null)].filter(Boolean).join(' · ');
+    return el('li', { class: 'satir' + (!suren && gecti(e) ? ' gecti' : '') },
+      el('span', { class: 'saat' }, suren || !e.saatVar ? '—' : B.saat(e.baslangic)),
+      el('button', { type: 'button', class: 'ac', onclick: () => detay(e) }, el('h3', {}, e.ad), el('p', { class: 'alt-yazi' }, bilgi)),
+      kalp);
+  }
+
+  const uzunGun = (g) => new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(g + 'T12:00:00Z'));
+
+  function gununListesi(g) {
+    const baslayan = [], suren = [];
+    for (const e of durum.veri.etkinlikler) {
+      if (!uyar(e)) continue;
+      const t = B.gundeMi(e, g);
+      if (t === 'baslayan') baslayan.push(e); else if (t === 'suren') suren.push(e);
+    }
+    baslayan.sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
+    return { baslayan, suren };
+  }
+
+  function sonuclariCiz() {
+    const kutu = $('sonuclar');
+    if (!kutu) return;
+    const bugun = B.gun(Date.now());
+    const parca = [];
+    if (durum.sekme === 'bugun') {
+      const { baslayan, suren } = gununListesi(bugun);
+      if (baslayan.length) parca.push(el('ul', { class: 'liste' }, baslayan.map((e) => satir(e))));
+      if (suren.length) parca.push(el('h2', {}, 'Süren etkinlikler'), el('ul', { class: 'liste' }, suren.map((e) => satir(e, true))));
+      if (!parca.length) parca.push(el('p', { class: 'bos' }, 'Bu seçimle bugün etkinlik görünmüyor. Filtreleri temizle ya da “Bu hafta”ya bak.'));
+      const filmler = durum.veri.filmler || [];
+      if (filmler.length && (!durum.filtre.kategori || durum.filtre.kategori === 'Film')) {
+        parca.push(el('h2', {}, 'Vizyondaki filmler'), el('ul', { class: 'liste' }, filmler.map((f) => el('li', { class: 'satir' },
+          el('span', { class: 'saat' }, 'Film'),
+          el('div', {}, el('h3', {}, f.ad)),
+          dis('Seans ara', 'https://www.google.com/search?q=' + encodeURIComponent(f.ad + ' seans İstanbul'))))));
+      }
+    } else {
+      const surenler = new Map();
+      for (let i = 0; i < 7; i++) {
+        const g = B.gunEkle(bugun, i);
+        const { baslayan, suren } = gununListesi(g);
+        suren.forEach((e) => surenler.set(e.id, e));
+        parca.push(el('h2', {}, (i === 0 ? 'Bugün, ' : i === 1 ? 'Yarın, ' : '') + uzunGun(g)),
+          baslayan.length ? el('ul', { class: 'liste' }, baslayan.map((e) => satir(e))) : el('p', { class: 'alt-yazi' }, 'Bu güne ait etkinlik görünmüyor.'));
+      }
+      if (surenler.size) parca.push(el('h2', {}, 'Hafta boyunca süren'), el('ul', { class: 'liste' }, [...surenler.values()].map((e) => satir(e, true))));
+    }
+    kutu.replaceChildren(...parca);
+  }
+
+  function filtreDegis(k, v) {
+    durum.filtre[k] = v;
+    depo.yaz('filtre', durum.filtre);
+    if (k === 'ara') sonuclariCiz(); else ciz();
+  }
+
+  function etkinlikGorunumu() {
+    const f = durum.filtre;
+    const semtler = [...new Set(durum.veri.etkinlikler.map((e) => e.mekan?.semt).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    if (f.semt && !semtler.includes(f.semt)) f.semt = '';
+    const cip = (metin, basili, fn) => el('button', { type: 'button', class: 'cip', 'aria-pressed': String(basili), onclick: fn }, metin);
+    const secim = (id, ad, deger, secenekler) => {
+      const s = el('select', { id, 'aria-label': ad, onchange: (o) => filtreDegis(id, o.target.value) },
+        el('option', { value: '' }, ad), secenekler.map((x) => el('option', { value: x }, x)));
+      s.value = deger;
+      return s;
+    };
+    return [
+      el('div', { class: 'cipler', role: 'group', 'aria-label': 'Tür' },
+        cip('Hepsi', !f.kategori, () => filtreDegis('kategori', '')),
+        KATEGORILER.map((k) => cip(k, f.kategori === k, () => filtreDegis('kategori', f.kategori === k ? '' : k)))),
+      el('div', { class: 'sira' },
+        secim('yaka', 'İki yaka', f.yaka, ['Anadolu', 'Avrupa']),
+        secim('semt', 'Tüm semtler', f.semt, semtler),
+        cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz)),
+        cip('♥ Kaydettiklerim', f.favori, () => filtreDegis('favori', !f.favori)),
+        el('input', { type: 'search', id: 'ara', placeholder: 'Etkinlik ya da mekân ara', 'aria-label': 'Ara', value: f.ara, oninput: (o) => filtreDegis('ara', o.target.value) })),
+      el('div', { class: 'sira' }, dugme('Bize bir etkinlik seç', sansli, 'ana')),
+      el('div', { id: 'sonuclar' })
+    ];
+  }
+
+  function sansli() {
+    const bugun = B.gun(Date.now());
+    const gunler = durum.sekme === 'hafta' ? [0, 1, 2, 3, 4, 5, 6] : [0];
+    const havuz = gunler.flatMap((i) => gununListesi(B.gunEkle(bugun, i)).baslayan).filter((e) => !gecti(e));
+    if (!havuz.length) return alert2('Seçecek etkinlik kalmadı', 'Filtreleri gevşet ya da “Bu hafta” bölümünden dene.');
+    detay(havuz[Math.floor(Math.random() * havuz.length)]);
+  }
+
+  /* ---------- detay ve yakında ne yenir ---------- */
+  function takvimUrl(e) {
+    const z = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const bas = new Date(e.baslangic);
+    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+      action: 'TEMPLATE', text: e.ad, dates: `${z(bas)}/${z(+bas + 2 * 36e5)}`, location: [e.mekan?.ad, e.mekan?.semt, 'İstanbul'].filter(Boolean).join(', ') });
+  }
+  const haritaAra = (sorgu) => 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: sorgu });
+
+  function detay(e) {
+    const yer = [e.mekan?.ad, e.mekan?.semt, 'İstanbul'].filter(Boolean).join(' ');
+    const bilet = B.guvenliUrl(e.biletUrl), sayfa = B.guvenliUrl(e.url);
+    const yakin = mekanlar()
+      .map((m) => ({ m, km: B.mesafeKm(e.mekan, m) }))
+      .filter(({ m, km }) => km != null ? km <= 1.5 : (m.semt && B.sade(m.semt) === B.sade(e.mekan?.semt)))
+      .sort((a, b) => (a.km ?? 9) - (b.km ?? 9));
+    const canli = el('div', {});
+    pencereAc(e.ad,
+      el('p', {}, `${uzunGun(B.gun(e.baslangic))}${e.saatVar ? ', ' + B.saat(e.baslangic) : ''}`),
+      el('p', { class: 'alt-yazi' }, [e.mekan?.ad, e.mekan?.semt, e.kategori].filter(Boolean).join(' · ')),
+      B.guvenliUrl(e.gorsel) && el('img', { class: 'afis', src: e.gorsel, alt: '' }),
+      el('div', { class: 'sira' },
+        bilet ? dis('Bilet al', bilet, 'dugme ana') : sayfa ? dis('Etkinlik sayfası', sayfa, 'dugme ana')
+          : el('button', { type: 'button', class: 'dugme', disabled: true }, durum.veri.ornek ? 'Örnekte bilet bağlantısı yok' : 'Bilet bağlantısı yok'),
+        e.mekan?.ad && dis('Yol tarifi', haritaAra(yer), 'dugme'),
+        dis('Takvime ekle', takvimUrl(e), 'dugme')),
+      el('p', { class: 'alt-yazi', style: 'margin-top:8px' }, 'Kaynak: ' + (e.kaynaklar || [e.kaynak]).join(', ')),
+      el('h2', {}, 'Yakınında ne yenir?'),
+      yakin.length ? yakin.map(({ m, km }) => mekanKarti(m, km)) : el('p', { class: 'alt-yazi' }, 'Listemizde bu civarda bir yer yok.'),
+      el('div', { class: 'sira' },
+        ['Restoran', 'Bar', 'Bistro'].map((t) => dis(`${t} ara`, haritaAra(`${t} yakınında ${yer}`), 'dugme')),
+        C.googleMapsKey && Number.isFinite(e.mekan?.lat) && dugme('Çevreyi burada göster', () => cevre(e.mekan, canli))),
+      canli);
+  }
+
+  /* ---------- Google (yalnızca anahtar varsa). Google verisi saklanmaz. ---------- */
+  let googleSozu;
+  function google_() {
+    if (!googleSozu) googleSozu = new Promise((tamam, hata) => {
+      window.__banHarita = () => tamam(window.google);
+      window.gm_authFailure = () => $('durum') && ($('durum').hidden = false, $('durum').textContent = 'Google anahtarı reddedildi. Kısıtlamaları ve faturalandırmayı kontrol et.');
+      const s = el('script', { src: 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({ key: C.googleMapsKey, loading: 'async', callback: '__banHarita', language: 'tr', region: 'TR' }) });
+      s.onerror = () => { googleSozu = null; s.remove(); hata(new Error('yüklenemedi')); };
+      document.head.append(s);
+    });
+    return googleSozu;
+  }
+
+  async function cevre(merkez, kutu) {
+    kutu.replaceChildren(el('p', {}, 'Yakındaki yerler aranıyor…'));
+    try {
+      const g = await google_();
+      const [{ Map: Harita }, { AdvancedMarkerElement }, { Place, SearchNearbyRankPreference }] =
+        await Promise.all(['maps', 'marker', 'places'].map((k) => g.maps.importLibrary(k)));
+      const konum = { lat: merkez.lat, lng: merkez.lng };
+      const { places } = await Place.searchNearby({
+        fields: ['id', 'displayName', 'location', 'businessStatus', 'googleMapsURI', 'attributions'],
+        locationRestriction: { center: konum, radius: 700 },
+        includedTypes: ['restaurant', 'bar', 'cafe'], maxResultCount: 20,
+        rankPreference: SearchNearbyRankPreference.DISTANCE });
+      const acik = places.filter((p) => !p.businessStatus || p.businessStatus === 'OPERATIONAL');
+      const tuval = el('div', { class: 'harita' });
+      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, acik.length ? 'Sonuçlar: Google Maps' : 'Bu civarda sonuç çıkmadı.'),
+        el('ul', { class: 'liste' }, acik.map((p) => el('li', { class: 'kart' },
+          el('h3', {}, p.displayName),
+          el('div', { class: 'sira' }, B.guvenliUrl(p.googleMapsURI) && dis('Google Haritalar’da aç', p.googleMapsURI),
+            dugme('Listemize ekle', () => mekanFormu({ placeId: p.id }), 'hayalet')),
+          (p.attributions || []).map((a) => el('p', { class: 'alt-yazi' }, a.provider || ''))))));
+      const harita = new Harita(tuval, { center: konum, zoom: 16, mapId: C.haritaId || 'DEMO_MAP_ID' });
+      for (const p of acik) new AdvancedMarkerElement({ map: harita, position: p.location, title: p.displayName });
+    } catch (h) {
+      console.error(h);
+      kutu.replaceChildren(el('p', { class: 'durum' }, 'Google sonuçları alınamadı. Yukarıdaki arama bağlantıları çalışır.'));
+    }
+  }
+
+  async function bizimHarita(liste, kutu) {
+    try {
+      const g = await google_();
+      const [{ Map: Harita }, { AdvancedMarkerElement, PinElement }] = await Promise.all(['maps', 'marker'].map((k) => g.maps.importLibrary(k)));
+      const tuval = el('div', { class: 'harita' });
+      kutu.replaceChildren(tuval, el('p', { class: 'alt-yazi' }, 'Turuncu: gittik. Beyaz: gideceğiz.'));
+      const harita = new Harita(tuval, { center: { lat: 41.015, lng: 29.0 }, zoom: 11, mapId: C.haritaId || 'DEMO_MAP_ID' });
+      for (const m of liste) {
+        const igne = new PinElement({ background: m.gittik ? '#ffb547' : '#ffffff', borderColor: '#122a42', glyphColor: '#122a42' });
+        const im = new AdvancedMarkerElement({ map: harita, position: { lat: m.lat, lng: m.lng }, title: m.ad, content: igne.element, gmpClickable: true });
+        im.addListener('click', () => mekanFormu(m));
+      }
+    } catch { kutu.replaceChildren(el('p', { class: 'durum' }, 'Harita yüklenemedi.')); }
+  }
+
+  /* ---------- mekânlar ---------- */
+  function mekanKarti(m, km) {
+    const ig = String(m.instagram || '').replace(/^.*instagram\.com\//, '').replace(/^@/, '').split(/[/?]/)[0];
+    const son = durum.veri.instagram?.[ig];
+    const harita = B.guvenliUrl(m.harita) || (haritaAra(`${m.ad} ${m.semt || ''} İstanbul`) + (m.placeId ? '&query_place_id=' + encodeURIComponent(m.placeId) : ''));
+    return el('div', { class: 'kart' },
+      el('h3', {}, m.ad),
+      el('p', { class: 'alt-yazi' }, [m.tur, m.semt, km != null ? `yaklaşık ${Math.round(km * 1000 / 50) * 50} m` : null, m.gittik ? 'Gittik' : 'Gideceğiz'].filter(Boolean).join(' · ')),
+      m.ye && el('p', { class: 'ye' }, m.ye),
+      m.not && el('p', {}, m.not),
+      son && B.guvenliUrl(son.url) && el('p', { class: 'alt-yazi' }, 'Son paylaşım: ', dis((son.metin || 'Instagram’da gör').slice(0, 90), son.url)),
+      el('div', { class: 'sira' }, dis('Harita', harita), /^[\w.]{1,30}$/.test(ig) && dis('Instagram', `https://www.instagram.com/${ig}/`),
+        dugme('Düzenle', () => mekanFormu(m), 'hayalet')));
+  }
+
+  function mekanFormu(m = {}) {
+    let konum = Number.isFinite(m.lat) ? { lat: m.lat, lng: m.lng } : {};
+    const alan = (id, ad, deger, ek) => [el('label', { for: 'm-' + id }, ad), el('input', { type: 'text', id: 'm-' + id, value: deger || '', ...ek })];
+    const tur = el('select', { id: 'm-tur' }, ['Bar', 'Restoran', 'Bistro', 'Meyhane', 'Kafe', 'Diğer'].map((t) => el('option', {}, t)));
+    tur.value = m.tur || 'Bar';
+    const gittik = el('input', { type: 'checkbox', id: 'm-gittik', checked: !!m.gittik });
+    const konumYazi = el('span', { class: 'alt-yazi' }, konum.lat ? 'Konum kayıtlı' : 'Konum yok');
+    const form = el('form', { onsubmit: (o) => {
+      o.preventDefault();
+      const v = (id) => $('m-' + id).value.trim();
+      if (!v('ad')) return $('m-ad').focus();
+      mekanKaydet({ ...m, ...konum, id: m.id || 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        ad: v('ad'), semt: v('semt'), tur: tur.value, ye: v('ye'), not: v('not'), instagram: v('instagram'), harita: v('harita'), gittik: gittik.checked });
+      pencere.close();
+      durum.sekme = 'mekanlar';
+      ciz();
+    } },
+      alan('ad', 'Mekânın adı', m.ad, { required: true }),
+      alan('semt', 'Semt', m.semt), el('label', { for: 'm-tur' }, 'Tür'), tur,
+      alan('ye', 'Burada ne yenir, ne içilir?', m.ye), alan('not', 'Notumuz', m.not),
+      alan('instagram', 'Instagram kullanıcı adı', m.instagram), alan('harita', 'Google Haritalar bağlantısı', m.harita),
+      el('label', { class: 'onay' }, gittik, 'Gittik'),
+      el('div', { class: 'sira' }, dugme('Şu an buradayım, konumu ekle', () => {
+        if (!navigator.geolocation) return (konumYazi.textContent = 'Bu cihaz konum vermiyor.');
+        konumYazi.textContent = 'Konum alınıyor…';
+        navigator.geolocation.getCurrentPosition(
+          (p) => { konum = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }; konumYazi.textContent = 'Konum eklendi'; },
+          () => { konumYazi.textContent = 'Konum alınamadı. Tarayıcı iznini kontrol et.'; }, { timeout: 10000 });
+      }), konumYazi),
+      el('div', { class: 'sira' }, el('button', { type: 'submit', class: 'dugme ana' }, 'Kaydet'),
+        m.id && dugme('Listeden sil', (o) => {
+          const b = o.currentTarget;
+          if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Silmek için tekrar bas'; return; }
+          mekanKaydet({ ...m, silindi: true }); pencere.close(); ciz();
+        })));
+    pencereAc(m.id ? 'Mekânı düzenle' : 'Mekân ekle', form);
+  }
+
+  /* Ortak liste: sunucu yok. Kod ya da bağlantı gönderilir, karşı taraf ekler. */
+  const kodla = (x) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(x)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const coz = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+
+  function listePaylas() {
+    const kod = kodla(durum.benim.filter((m) => !m.ornek));
+    const metin = !ONIZLEME && /^https?:/.test(location.protocol) ? `${location.origin}${location.pathname}#liste=${kod}` : kod;
+    const kutu = el('textarea', { id: 'paylas', rows: 4, readOnly: true, value: metin, 'aria-label': 'Paylaşım metni' });
+    const bilgi = el('p', { class: 'alt-yazi' });
+    pencereAc('Listeyi gönder', el('p', {}, 'Bunu mesajla gönder. Karşı taraf bağlantıyı açar ya da “Liste ekle” kutusuna yapıştırır. Notlarınız bu metnin içindedir.'), kutu,
+      el('div', { class: 'sira' }, dugme('Kopyala', async () => {
+        try { await navigator.clipboard.writeText(metin); bilgi.textContent = 'Kopyalandı.'; }
+        catch { kutu.select(); bilgi.textContent = 'Metin seçildi, elle kopyala.'; }
+      }, 'ana'), bilgi));
+  }
+
+  function iceAktar(ham) {
+    let gelen;
+    try { gelen = coz(String(ham).trim().replace(/^.*#liste=/, '')); if (!Array.isArray(gelen)) throw 0; }
+    catch { return alert2('Liste okunamadı', 'Metnin tamamını kopyaladığından emin ol.'); }
+    let n = 0;
+    for (const m of gelen) {
+      if (!m || typeof m.id !== 'string' || typeof m.ad !== 'string') continue;
+      const var_ = durum.benim.find((x) => x.id === m.id);
+      if (var_ && (var_.guncellendi || 0) >= (m.guncellendi || 0)) continue;
+      durum.benim = durum.benim.filter((x) => x.id !== m.id).concat(m); n++;
+    }
+    depo.yaz('mekanlar', durum.benim);
+    durum.sekme = 'mekanlar'; ciz();
+    alert2('Liste eklendi', `${n} mekân eklendi ya da güncellendi.`);
+  }
+
+  function listeAl() {
+    const kutu = el('textarea', { id: 'al', rows: 5, 'aria-label': 'Gelen bağlantı ya da kod' });
+    pencereAc('Liste ekle', el('p', {}, 'Sana gelen bağlantıyı ya da kodu yapıştır.'), kutu,
+      el('div', { class: 'sira' }, dugme('Listeye ekle', () => iceAktar(kutu.value), 'ana')));
+  }
+
+  function mekanGorunumu() {
+    const hepsi = mekanlar();
+    const liste = hepsi.filter((m) => durum.mekanFiltre === '' || (durum.mekanFiltre === 'gittik') === !!m.gittik)
+      .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    const konumlu = liste.filter((m) => Number.isFinite(m.lat));
+    const harita = el('div', {});
+    return [
+      el('div', { class: 'cipler' }, [['', 'Hepsi'], ['gittik', 'Gittik'], ['gidecegiz', 'Gideceğiz']].map(([v, ad]) =>
+        el('button', { type: 'button', class: 'cip', 'aria-pressed': String(durum.mekanFiltre === v), onclick: () => { durum.mekanFiltre = v; ciz(); } }, ad))),
+      el('div', { class: 'sira' },
+        dugme('Mekân ekle', () => mekanFormu(), 'ana'),
+        liste.length && dugme('Bize bir yer seç', () => { const m = liste[Math.floor(Math.random() * liste.length)]; pencereAc('Bu akşamki yerimiz', mekanKarti(m)); }),
+        C.googleMapsKey && konumlu.length && dugme('Haritada gör', () => bizimHarita(konumlu, harita)),
+        dugme('Listeyi gönder', listePaylas, 'hayalet'), dugme('Liste ekle', listeAl, 'hayalet')),
+      harita,
+      liste.length ? liste.map((m) => mekanKarti(m)) : el('p', { class: 'bos' }, 'Henüz mekân yok. İlk ortak yerinizi “Mekân ekle” ile yazın.')
+    ];
+  }
+
+  /* ---------- çizim ---------- */
+  function ciz() {
+    const odak = document.activeElement?.id;
+    document.querySelectorAll('[data-sekme]').forEach((b) => b.dataset.sekme === durum.sekme ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    $('ana').replaceChildren(...(durum.sekme === 'mekanlar' ? mekanGorunumu() : etkinlikGorunumu()).flat().filter(Boolean));
+    sonuclariCiz();
+    if (odak) $(odak)?.focus();
+  }
+
+  function altBilgi() {
+    const k = durum.veri.kaynaklar || [];
+    const tamam = k.filter((x) => x.durum === 'tamam').map((x) => `${x.ad} (${x.adet})`);
+    $('alt').replaceChildren(
+      el('p', {}, durum.veri.ornek ? 'Kaynak bağlanmadı.' : `Son güncelleme: ${new Date(durum.veri.uretildi).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}. Kaynaklar: ${tamam.join(', ')}.`),
+      el('p', {}, 'Liste İstanbul’daki her etkinliği kapsamaz. Ayrıca bak: ', dis('Passo', 'https://www.passo.com.tr'), ', ', dis('Biletix', 'https://www.biletix.com'), '.'),
+      (durum.veri.filmler || []).length ? el('p', {}, 'Film listesi TMDB API kullanır; TMDB tarafından onaylanmış ya da sertifikalanmış değildir.') : '');
+  }
+
+  document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { durum.sekme = b.dataset.sekme; ciz(); }));
+  $('not-ac').addEventListener('click', notGoster);
+
+  yukle().then(() => {
+    $('tarih').textContent = uzunGun(B.gun(Date.now()));
+    ciz(); altBilgi();
+    const gelen = location.hash.startsWith('#liste=') ? location.hash : '';
+    if (gelen) {
+      history.replaceState(null, '', location.pathname);
+      pencereAc('Sana bir liste geldi', el('p', {}, 'Bu mekânları listene eklemek ister misin?'),
+        el('div', { class: 'sira' }, dugme('Listeye ekle', () => iceAktar(gelen), 'ana')));
+    } else if (!ONIZLEME && !depo.al('not-goruldu', false)) { notGoster(); depo.yaz('not-goruldu', true); }
+    /* Uygulama açık kalırsa gün değişimini yakala. */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !pencere.open) yukleYenile(); });
+  });
+  let sonYenileme = Date.now();
+  async function yukleYenile() {
+    if (Date.now() - sonYenileme < 10 * 60e3) return;
+    sonYenileme = Date.now(); durum.veri = null; durum.temelMekanlar = [];
+    await yukle(); $('tarih').textContent = uzunGun(B.gun(Date.now())); ciz(); altBilgi();
+  }
+
+  if (!ONIZLEME && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

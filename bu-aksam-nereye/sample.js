@@ -1,0 +1,44 @@
+/* ÖRNEK VERİ. Gerçek etkinlik ya da mekân değildir; anahtarlar eklenene kadar gösterilir. */
+(function (g) {
+  const B = g.BAN;
+  g.BAN_ORNEK = function () {
+    const bugun = B.gun(Date.now());
+    const m = (ad, semt, lat, lng) => ({ ad, semt, lat, lng });
+    const sahne = m('Örnek Sahne', 'Moda', 40.9826, 29.0252);
+    const salon = m('Örnek Salon', 'Karaköy', 41.0243, 28.9768);
+    const galeri = m('Örnek Galeri', 'Beyoğlu', 41.0321, 28.9764);
+    const kulup = m('Örnek Kulüp', 'Beşiktaş', 41.0429, 29.0058);
+    const acik = m('Örnek Açık Alan', 'Caddebostan', 40.9667, 29.0631);
+    const satirlar = [
+      [0, '18:30', 'Örnek fotoğraf sergisi', 'Sergi', galeri, true, 12],
+      [0, '20:00', 'Örnek caz akşamı', 'Konser', sahne, false],
+      [0, '20:30', 'Örnek iki kişilik oyun', 'Sahne', salon, false],
+      [0, '21:30', 'Örnek stand-up gecesi', 'Stand-up', kulup, false],
+      [1, '19:00', 'Örnek film gösterimi ve söyleşi', 'Film', sahne, true],
+      [1, '21:00', 'Örnek indie konseri', 'Konser', kulup, false],
+      [2, '20:00', 'Örnek modern dans', 'Sahne', salon, false],
+      [3, '12:00', 'Örnek tasarım pazarı', 'Festival', acik, true],
+      [3, '20:30', 'Örnek akustik konser', 'Konser', sahne, false],
+      [4, '19:30', 'Örnek tek perdelik oyun', 'Sahne', sahne, false],
+      [5, '21:00', 'Örnek elektronik müzik gecesi', 'Konser', salon, false],
+      [6, '16:00', 'Örnek açık hava dinletisi', 'Konser', acik, true]
+    ];
+    return {
+      ornek: true,
+      uretildi: new Date().toISOString(),
+      kaynaklar: [],
+      etkinlikler: satirlar.map(([n, s, ad, kategori, mekan, ucretsiz, surer], i) => ({
+        id: 'ornek-' + i, kaynak: 'Örnek', kaynaklar: ['Örnek'], ad, kategori, mekan: { ...mekan }, ucretsiz, saatVar: true,
+        baslangic: `${B.gunEkle(bugun, n)}T${s}:00+03:00`,
+        bitis: surer ? `${B.gunEkle(bugun, surer)}T19:00:00+03:00` : null,
+        url: null, biletUrl: null, gorsel: null
+      })),
+      filmler: [],
+      instagram: {},
+      mekanlar: [
+        { id: 'ornek-m1', ornek: true, ad: 'Örnek Bistro', tur: 'Bistro', semt: 'Moda', lat: 40.9815, lng: 29.0241, ye: 'Buraya “şunu mutlaka ye” notunuz gelecek', not: '', gittik: true },
+        { id: 'ornek-m2', ornek: true, ad: 'Örnek Bar', tur: 'Bar', semt: 'Karaköy', lat: 41.0251, lng: 28.9779, ye: 'Örnek: mevsim kokteyli ve peynir tabağı', not: '', gittik: false }
+      ]
+    };
+  };
+})(globalThis);

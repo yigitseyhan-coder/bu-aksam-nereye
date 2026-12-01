@@ -1,0 +1,11 @@
+{
+  "name": "bu-aksam-nereye",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test scripts/test.mjs",
+    "veri": "node --env-file-if-exists=.env scripts/fetch-events.mjs",
+    "build": "node --env-file-if-exists=.env scripts/build.mjs"
+  }
+}

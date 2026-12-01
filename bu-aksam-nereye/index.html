@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bu Akşam Nereye?</title>
+<meta name="theme-color" content="#122a42">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="ust">
+  <div>
+    <h1>Bu akşam nereye?</h1>
+    <p id="tarih"></p>
+  </div>
+  <button type="button" class="dugme hayalet" id="not-ac">Notu oku</button>
+</header>
+<p id="durum" class="durum" role="status" hidden></p>
+<nav class="sekmeler" aria-label="Bölümler">
+  <button type="button" data-sekme="bugun">Bugün</button>
+  <button type="button" data-sekme="hafta">Bu hafta</button>
+  <button type="button" data-sekme="mekanlar">Mekânlarımız</button>
+</nav>
+<main id="ana"></main>
+<footer id="alt"></footer>
+<dialog id="pencere" aria-labelledby="pencere-baslik"><div id="pencere-ic"></div></dialog>
+<script src="config.js"></script>
+<script src="lib.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

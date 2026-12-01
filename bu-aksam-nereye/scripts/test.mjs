@@ -1,0 +1,101 @@
+// node --test scripts/test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import '../lib.js';
+import { calistir, tmDonustur, etkinlikDonustur } from './fetch-events.mjs';
+
+const B = globalThis.BAN;
+
+test('çocuk etkinlikleri elenir', () => {
+  for (const ad of ['Çocuk Tiyatrosu: Kırmızı Balık', 'ÇOCUKLAR İÇİN SERAMİK', 'KIDS Festival', 'Bebekler için konser', 'Ebeveyn atölyesi', 'Resim Atölyesi 4-6 yaş', 'Çocuklara masal'])
+    assert.equal(B.cocukMu({ ad }), true, ad);
+  assert.equal(B.cocukMu({ ad: 'Masal', hamKategori: ["Children's Theatre"] }), true);
+  assert.equal(B.cocukMu({ ad: 'Gösteri', hamKategori: ['Family'] }), true);
+});
+
+test('yetişkin etkinlikleri yanlışlıkla elenmez', () => {
+  for (const ad of ['Bebek Sahilinde Caz', 'Bebek konserleri: Boğaz serisi', 'Addams Ailesi Müzikali', 'Çocukluk Hatıraları Sergisi', 'Taş Bebek', 'Aile Arasında'])
+    assert.equal(B.cocukMu({ ad }), false, ad);
+});
+
+test('yaka tahmini', () => {
+  const anadolu = [[40.9826, 29.0252], [41.0255, 29.0155], [40.9575, 29.0872], [41.12, 29.095], [41.075, 29.062]];
+  const avrupa = [[41.0243, 28.9768], [41.0429, 29.0058], [41.077, 29.043], [41.167, 29.05], [41.009, 28.975]];
+  for (const [a, b] of anadolu) assert.equal(B.yaka(a, b), 'Anadolu', `${a},${b}`);
+  for (const [a, b] of avrupa) assert.equal(B.yaka(a, b), 'Avrupa', `${a},${b}`);
+  assert.equal(B.yaka(null, null), null);
+});
+
+test('gün hesabı İstanbul saatine göre', () => {
+  assert.equal(B.gun('2026-12-01T22:30:00Z'), '2026-12-02');
+  assert.equal(B.gunEkle('2026-12-31', 1), '2027-01-01');
+  assert.equal(B.gundeMi({ baslangic: '2026-11-20T10:00:00+03:00', bitis: '2026-12-10T18:00:00+03:00' }, '2026-12-01'), 'suren');
+  assert.equal(B.gundeMi({ baslangic: '2026-11-20T10:00:00+03:00' }, '2026-12-01'), null);
+});
+
+test('aynı etkinlik tek kart, farklı seans iki kart', () => {
+  const e = (id, kaynak, s, ek = {}) => ({ id, kaynak, ad: 'Caz Gecesi', saatVar: true, baslangic: `2026-12-01T${s}:00+03:00`, mekan: { ad: 'Salon İKSV' }, ...ek });
+  const r = B.tekillestir([e('a', 'A', '20:00'), e('b', 'B', '20:00', { biletUrl: 'https://x.test/b' }), e('c', 'A', '22:00')]);
+  assert.equal(r.length, 2);
+  assert.deepEqual(r[0].kaynaklar, ['A', 'B']);
+  assert.equal(r[0].biletUrl, 'https://x.test/b');
+});
+
+test('güvensiz bağlantılar reddedilir', () => {
+  assert.equal(B.guvenliUrl('javascript:alert(1)'), null);
+  assert.equal(B.guvenliUrl('data:text/html,x'), null);
+});
+
+const tmKayit = (ek = {}) => ({ id: '1', name: 'Konser', url: 'https://www.biletix.com/etkinlik/X', dates: { start: { dateTime: '2026-12-01T17:00:00Z', localDate: '2026-12-01' }, status: { code: 'onsale' } },
+  classifications: [{ segment: { name: 'Music' } }], _embedded: { venues: [{ name: 'Salon', city: { name: 'İstanbul' }, location: { latitude: '41.02', longitude: '28.97' } }] }, ...ek });
+
+test('Ticketmaster dönüşümü', () => {
+  const e = tmDonustur(tmKayit());
+  assert.equal(e.kategori, 'Konser');
+  assert.equal(e.mekan.lat, 41.02);
+  assert.equal(tmDonustur(tmKayit({ dates: { start: { localDate: '2026-12-01' }, status: { code: 'cancelled' } } })), null);
+  assert.equal(tmDonustur(tmKayit({ _embedded: { venues: [{ city: { name: 'Ankara' } }] } })), null);
+});
+
+test('Etkinlik.io dönüşümü', () => {
+  const e = etkinlikDonustur({ id: 5, name: 'Oyun', start: '2026-12-01 20:00:00', category: { name: 'Tiyatro' }, venue: { name: 'Sahne', district: { name: 'Kadıköy' }, lat: '40.99', lng: '29.02' }, is_free: false, ticket_url: 'javascript:x' });
+  assert.equal(e.kategori, 'Sahne');
+  assert.equal(e.mekan.semt, 'Kadıköy');
+  assert.equal(e.baslangic, '2026-12-01T20:00:00+03:00');
+  assert.equal(e.biletUrl, null);
+});
+
+test('uçtan uca (sahte API): dosya yazılır, hata halinde eskisi korunur, anahtar sızmaz', async (t) => {
+  const kok = await mkdtemp(path.join(os.tmpdir(), 'ban-'));
+  await mkdir(path.join(kok, 'data'));
+  await writeFile(path.join(kok, 'data/mekanlar.json'), '[]');
+  const gercek = globalThis.fetch;
+  const kayitlar = [];
+  t.mock.method(console, 'error', (...a) => kayitlar.push(a.join(' ')));
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'table', () => {});
+  const yarin = B.gunEkle(B.gun(Date.now()), 1);
+  try {
+    globalThis.fetch = async () => Response.json({ page: { totalPages: 1 }, _embedded: { events: [
+      tmKayit({ dates: { start: { dateTime: `${yarin}T17:00:00Z` } } }),
+      tmKayit({ id: '2', name: 'Çocuk Oyunu', dates: { start: { dateTime: `${yarin}T10:00:00Z` } } })] } });
+    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123' }, { kok }), 0);
+    const ilk = await readFile(path.join(kok, 'data/events.json'), 'utf8');
+    assert.equal(JSON.parse(ilk).etkinlikler.length, 1);
+    assert.ok(!ilk.includes('GIZLI123'));
+    globalThis.fetch = async () => new Response('', { status: 401 });
+    assert.equal(await calistir({ TM_API_KEY: 'GIZLI123' }, { kok }), 1);
+    assert.equal(await readFile(path.join(kok, 'data/events.json'), 'utf8'), ilk);
+    assert.ok(kayitlar.length && !kayitlar.join(' ').includes('GIZLI123'));
+    await rm(path.join(kok, 'data/events.json'));
+    assert.equal(await calistir({}, { kok }), 0);
+    assert.equal(existsSync(path.join(kok, 'data/events.json')), false);
+  } finally {
+    globalThis.fetch = gercek;
+    await rm(kok, { recursive: true, force: true });
+  }
+});

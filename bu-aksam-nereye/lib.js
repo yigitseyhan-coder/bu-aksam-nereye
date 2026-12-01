@@ -1,0 +1,112 @@
+/* Tarayıcı ve veri betiği tarafından ortak kullanılan saf fonksiyonlar. */
+(function (g) {
+  'use strict';
+  const TZ = 'Europe/Istanbul';
+
+  function sade(s) {
+    return String(s || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i')
+      .normalize('NFD').replace(/\p{M}/gu, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  /* "Bebek" bir İstanbul semti olduğu için tek başına eleme sebebi değil.
+     Mekân adı da bilerek kontrol edilmiyor. */
+  const COCUK = [
+    /(^| )cocuk(lar)?( |$)/, /(^| )cocuklar(a|la|in|imiz)( |$)/, /(^| )cocuk (oyunu|tiyatrosu|atolyesi|etkinligi|konseri|senligi|festivali|muzikali|filmi)/,
+    /(^| )bebek(ler)? (icin|atolyesi|konseri|tiyatrosu)/, /(^| )kids?( |$)/, /(^| )child(ren)?( s)?( |$)/, /ebeveyn/,
+    /(^| )(family|aile) (show|etkinligi|atolyesi)/, /(^| )\d+ \d+ yas( |$)/
+  ];
+  const COCUK_KATEGORI = /(cocuk|children|kids|(^| )family( |$)|(^| )aile( |$))/;
+
+  function cocukMu(etkinlik) {
+    const kat = sade([].concat(etkinlik.hamKategori || []).join(' '));
+    if (COCUK_KATEGORI.test(kat)) return true;
+    // İngilizce kelimelerde Türkçe küçük harf kuralı "KIDS" → "kıds" yapar; sade() ı→i çevirir.
+    const ad = sade(etkinlik.ad);
+    return COCUK.some((r) => r.test(ad));
+  }
+
+  function kategoriBul(ham, ad) {
+    const dene = (metin) => {
+      const m = sade(metin);
+      if (!m) return null;
+      if (/stand ?up|comedy|komedi gosterisi/.test(m)) return 'Stand-up';
+      if (/festival/.test(m)) return 'Festival';
+      if (/konser|concert|music|muzik/.test(m)) return 'Konser';
+      if (/tiyatro|theatre|theater|opera|bale|ballet|dans|dance|muzikal|musical/.test(m)) return 'Sahne';
+      if (/sinema|film|cinema|movie/.test(m)) return 'Film';
+      if (/sergi|exhibition|muze|museum|(^| )art( |$)|sanat galeri/.test(m)) return 'Sergi';
+      if (/spor|sport|futbol|basketbol|voleybol/.test(m)) return 'Spor';
+      return null;
+    };
+    for (const h of [].concat(ham || [])) { const k = dene(h); if (k) return k; }
+    return dene(ad) || 'Diğer';
+  }
+
+  /* Boğaz'ın yaklaşık orta hattı: [enlem, boylam]. Doğusu Anadolu yakası. */
+  const BOGAZ = [[40.99, 28.995], [41.02, 29.003], [41.045, 29.035], [41.07, 29.052], [41.09, 29.062], [41.12, 29.065], [41.17, 29.075], [41.22, 29.12]];
+  function yaka(lat, lng) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 40.7 || lat > 41.4 || lng < 27.9 || lng > 29.9) return null;
+    let sinir = BOGAZ[0][1];
+    if (lat >= BOGAZ[BOGAZ.length - 1][0]) sinir = BOGAZ[BOGAZ.length - 1][1];
+    else for (let i = 1; i < BOGAZ.length; i++) {
+      const [a, x] = BOGAZ[i - 1], [b, y] = BOGAZ[i];
+      if (lat >= a && lat <= b) { sinir = x + (y - x) * (lat - a) / (b - a); break; }
+    }
+    return lng > sinir ? 'Anadolu' : 'Avrupa';
+  }
+
+  function mesafeKm(a, b) {
+    if (![a?.lat, a?.lng, b?.lat, b?.lng].every(Number.isFinite)) return null;
+    const r = Math.PI / 180;
+    const h = Math.sin((b.lat - a.lat) * r / 2) ** 2 +
+      Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+
+  const gunFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const saatFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const gun = (d) => gunFmt.format(new Date(d));
+  const saat = (d) => saatFmt.format(new Date(d));
+  function gunEkle(yyyyAaGg, n) {
+    const d = new Date(yyyyAaGg + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* Bir etkinlik verilen günde görünür mü? "baslayan": o gün başlıyor, "suren": daha önce başlayıp devam ediyor. */
+  function gundeMi(e, hedef) {
+    const bas = gun(e.baslangic);
+    if (bas === hedef) return 'baslayan';
+    if (e.bitis && bas < hedef && gun(e.bitis) >= hedef) return 'suren';
+    return null;
+  }
+
+  /* Aynı ad + gün + saat + mekân tek kart olur. Mekânı bilinmeyenler birleştirilmez. */
+  function tekillestir(liste) {
+    const harita = new Map();
+    for (const e of liste) {
+      const mekan = sade(e.mekan?.ad);
+      const anahtar = mekan
+        ? [sade(e.ad), gun(e.baslangic), e.saatVar ? saat(e.baslangic) : '', mekan].join('|')
+        : e.id;
+      const onceki = harita.get(anahtar);
+      if (!onceki) { harita.set(anahtar, { ...e, kaynaklar: [e.kaynak] }); continue; }
+      if (!onceki.kaynaklar.includes(e.kaynak)) onceki.kaynaklar.push(e.kaynak);
+      for (const k of ['biletUrl', 'url', 'gorsel', 'bitis']) if (!onceki[k] && e[k]) onceki[k] = e[k];
+      if (onceki.ucretsiz == null) onceki.ucretsiz = e.ucretsiz;
+      for (const k of ['semt', 'lat', 'lng']) if (onceki.mekan[k] == null && e.mekan?.[k] != null) onceki.mekan[k] = e.mekan[k];
+    }
+    return [...harita.values()].sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
+  }
+
+  function guvenliUrl(u) {
+    try { const x = new URL(String(u)); return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : null; }
+    catch { return null; }
+  }
+
+  g.BAN = { sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+})(globalThis);
