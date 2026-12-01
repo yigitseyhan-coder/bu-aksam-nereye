@@ -113,7 +113,7 @@
     }
     return [...gruplar.values()].map((g) => {
       g.sort((a, b) => Number(b.saatVar) - Number(a.saatVar) || new Date(a.baslangic) - new Date(b.baslangic) || String(a.id).localeCompare(String(b.id)));
-      const sirada = () => g.find((s) => s.saatVar && new Date(s.baslangic) >= simdi()) || g.filter((s) => s.saatVar).at(-1) || g[0];
+      const sirada = () => g.find((s) => s.saatVar && new Date(s.baslangic) >= simdi()) || g.filter((s) => s.saatVar).slice(-1)[0] || g[0];
       const ilkDolu = (alan) => sirada()[alan] || g.find((s) => s[alan])?.[alan] || null;
       const tek = { ...g[0], seanslar: g, idler: g.map((s) => s.id), komik: g.some((s) => s.komik) };
       const al = (alan, f) => Object.defineProperty(tek, alan, { get: f, enumerable: true });

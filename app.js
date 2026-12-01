@@ -79,7 +79,7 @@
     nane: { ad: 'Nane ve bordo', noktalar: ['#a10b2b', '#9ec4b5', '#f5f2e6'] }
   };
   function renkUygula(secim) {
-    const ad = Object.hasOwn(RENKLER, secim) ? secim : 'klasik';
+    const ad = Object.prototype.hasOwnProperty.call(RENKLER, secim) ? secim : 'klasik';
     document.documentElement.dataset.renk = ad;
     const cubuk = document.querySelector('meta[name="theme-color"]');
     if (cubuk) cubuk.content = getComputedStyle(document.documentElement).getPropertyValue('--sekme').trim() || cubuk.content;
@@ -1069,8 +1069,8 @@
   function satirlara(c, metin, en, enCok) {
     const satirlar = [''];
     for (const kelime of String(metin).split(/\s+/)) {
-      const deneme = (satirlar.at(-1) + ' ' + kelime).trim();
-      if (c.measureText(deneme).width <= en || !satirlar.at(-1)) satirlar[satirlar.length - 1] = deneme; else satirlar.push(kelime);
+      const son = satirlar[satirlar.length - 1], deneme = (son + ' ' + kelime).trim();
+      if (c.measureText(deneme).width <= en || !son) satirlar[satirlar.length - 1] = deneme; else satirlar.push(kelime);
     }
     if (satirlar.length > enCok) { satirlar.length = enCok; satirlar[enCok - 1] += '…'; }
     return satirlar.map((x) => { let y = x; while (c.measureText(y).width > en && y.length > 2) y = y.slice(0, -2) + '…'; return y; });

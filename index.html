@@ -48,6 +48,19 @@
 </nav>
 <dialog id="pencere" aria-labelledby="pencere-baslik"><div id="pencere-ic"></div></dialog>
 <p id="ipucu" role="status"></p>
+<script>
+/* Uygulama açılmazsa boş ekran yerine neyin ters gittiği yazılır. Eski telefonlarda da çalışsın diye sade yazıldı. */
+(function () {
+  function goster(neden) {
+    var k = document.getElementById('durum');
+    if (!k || document.querySelector('#karsilama > *, #ana > *')) return;
+    k.textContent = 'Uygulama açılamadı. Bu ekranın görüntüsünü gönder. Neden: ' + neden;
+    k.hidden = false;
+  }
+  window.addEventListener('error', function (o) { var h = o.target; goster(o.message || (h && (h.src || h.href)) || 'bilinmiyor'); }, true);
+  window.addEventListener('unhandledrejection', function (o) { goster(String((o.reason && o.reason.message) || o.reason)); });
+})();
+</script>
 <script src="config.js"></script>
 <script src="lib.js"></script>
 <script src="manzara.js"></script>

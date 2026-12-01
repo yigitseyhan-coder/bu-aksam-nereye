@@ -7,18 +7,21 @@ self.addEventListener('fetch', (o) => {
   const u = new URL(o.request.url);
   if (o.request.method !== 'GET' || u.origin !== location.origin) return;
   o.respondWith((async () => {
-    const kasa = await caches.open(KASA);
+    /* Telefonda depo dolu ya da kapalıysa kopya tutulamaz; sayfa yine de açılmalı. */
+    const kasa = await caches.open(KASA).catch(() => null);
     try {
       /* Tarayıcının kısa süreli belleği sunucuya sorulmadan kullanılmaz; değişmeyen dosya yeniden indirilmez. */
       const yanit = await fetch(o.request, { cache: 'no-cache' });
-      if (yanit.ok) {
-        /* Aynı dosyanın eski sürümü saklanmaz. */
-        await kasa.delete(o.request, { ignoreSearch: true });
-        await kasa.put(o.request, yanit.clone());
+      if (yanit.ok && kasa) {
+        try {
+          /* Aynı dosyanın eski sürümü saklanmaz. */
+          await kasa.delete(o.request, { ignoreSearch: true });
+          await kasa.put(o.request, yanit.clone());
+        } catch { /* kopya yazılamadı */ }
       }
       return yanit;
     } catch (h) {
-      const eski = await kasa.match(o.request) || await kasa.match(o.request, { ignoreSearch: true });
+      const eski = kasa && (await kasa.match(o.request) || await kasa.match(o.request, { ignoreSearch: true }));
       if (eski) return eski;
       throw h;
     }
