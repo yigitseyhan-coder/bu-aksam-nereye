@@ -54,6 +54,8 @@ sonra Actions sekmesinden işi çalıştır. Anahtarı koda ya da sohbete yazma.
 Üstteki **Renk** düğmesi: Mürdüm/limon/nane (açılış rengi), Klasik bordo ve altın, Mürdüm ve limon, Gece mavisi/bordo/hardal, Nane ve bordo.
 Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `renk`. Ana ekran simgesi her görünümde aynıdır (mürdüm, limon, nane).
 
+Yazı tipleri: başlıklarda Bodoni Moda, metinde Tenor Sans (Google Fonts'tan yüklenir; yüklenemezse cihazdaki yazı tipi görünür).
+
 ## Tüm gün ve gündem
 - Bugünün etkinlikleri Sabah, Öğleden sonra, Akşam olarak ayrılır; saat seçimiyle süzülür.
 - **Gündem** kartı sabah açık, sonra kapalı gelir. İçinde Aposto'nun günlük sesli bülteni (“Altı Otuz”, açık podcast akışı)
@@ -67,6 +69,22 @@ Seçim o telefonda saklanır; herkes için açılış rengi `config.js` → `ren
 canlı müzik, yeni açılanlar) o anki Google Haritalar aramasını açar; işletme verisi saklanmaz.
 Sahne ve arena listesi elle derlenmiştir (`app.js` → `SAHNELER`), eksiksiz değildir ve kendiliğinden güncellenmez.
 “ilçe teyit edilmedi” ve “eski kaynak” yazan satırları gitmeden kontrol edin.
+
+## Hava durumu
+Üstteki “Kadıköy” düğmesi anlık sıcaklığı ve beş günlük tahmini gösterir. Kaynak: [Open-Meteo](https://open-meteo.com)
+(anahtarsız, yalnızca ticari olmayan kullanım, CC BY 4.0). Yer: `config.js` → `hava` ve `fetch-events.mjs` → `KADIKOY`.
+
+## Uyarılar
+- **Takvim hatırlatması:** “Uyarılar” → saat seç → telefon takvimine ya da Google Takvim’e her gün tekrar eden kayıt. Kurulum gerekmez.
+- **Telefona bildirim (isteğe bağlı):** ücretsiz [ntfy](https://ntfy.sh) uygulaması. Tahmin edilemez bir konu adı seçin
+  (en az 12 karakter), GitHub’da *Settings → Secrets and variables → Actions* altına `NTFY_KONU` olarak ekleyin ve aynı adla
+  ntfy’de abone olun. Konu adı parola gibidir: koda, depoya ya da sohbete yazmayın. 07:47’de sabah özeti, 08–23 arasında
+  yeni haber çıktıkça saatte en fazla bir bildirim gider. Denemek için Actions → *Run workflow*.
+- **Uygulama açıkken:** yeni haber en üstte uyarı olarak çıkar.
+- GitHub zamanlanmış işleri geciktirebilir; uyarılar anlık değildir.
+
+## Son haberler
+[bianet](https://bianet.org) RSS akışından yalnızca başlık, tarih ve bağlantı. Yayıncıya sorulmadı.
 
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
@@ -107,7 +125,7 @@ Google haritayı bilgisayarda denemek için: `npm run build`, ardından `node sc
 1. GitHub'da depo aç, bu klasörü `main` dalına gönder.
 2. Settings → Secrets and variables → Actions: anahtarları "secret", `GOOGLE_MAP_ID` değerini "variable" olarak ekle.
 3. Settings → Pages → Source: **GitHub Actions**.
-4. Actions sekmesinden işi çalıştır. Sonrasında günde üç kez (06:47, 07:47, 14:47 civarı) kendi güncellenir.
+4. Actions sekmesinden işi çalıştır. Sonrasında 06:47 ile 22:23 arasında yaklaşık saat başı kendi güncellenir.
 
 Bilmen gerekenler:
 - Ücretsiz hesapta Pages için depo herkese açık olmalı. Açılış notu ve `mekanlar.json` herkesçe okunabilir; özel şey yazma.
@@ -118,6 +136,8 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 
 ## Henüz olmayanlar
 - Gerçek anahtarlarla test edilmedi.
+- Hava durumu, bianet haberleri ve telefon bildirimi yayında henüz denenmedi.
+- Uyarılar anlık değil: haberler saat başı kontrol edilir ve GitHub geciktirebilir.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.
 - Sinema seansı yok; film adı ve seans arama bağlantısı var.
 - Ticketmaster kayıtlarında semt bilgisi yok.

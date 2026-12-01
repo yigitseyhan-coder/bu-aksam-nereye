@@ -225,6 +225,28 @@ export function gundemYazilariAyikla(xml) {
     .filter((o) => !gorulen.has(o.ad) && gorulen.add(o.ad)).slice(0, 3);
 }
 
+/* Son haberler: bianet'in RSS akışı. Yalnızca başlık, bağlantı ve tarih alınır. */
+const BIANET = 'https://bianet.org/rss/bianet';
+export function canliHaberAyikla(xml) {
+  const gorulen = new Set();
+  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad, url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak: 'bianet' }))
+    .filter((o) => o.url?.startsWith('https://bianet.org/')).sort((a, b) => b.tarih.localeCompare(a.tarih))
+    .filter((o) => !gorulen.has(o.url) && gorulen.add(o.url)).slice(0, 6);
+}
+async function canliHaberler() {
+  const liste = canliHaberAyikla(await iste(BIANET, { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin'));
+  if (!liste.length) throw new Error('bianet: haber alınamadı');
+  return liste;
+}
+
+/* Hava: Open-Meteo (anahtarsız, ticari olmayan kullanım, CC BY 4.0). Yer config.js ile aynıdır. */
+const KADIKOY = { lat: 40.9903, lng: 29.0275 };
+async function havaDurumu() {
+  const h = B.havaDonustur(await iste(B.havaAdresi(KADIKOY), {}, 2));
+  if (!h) throw new Error('Open-Meteo: beklenmeyen yanıt');
+  return h;
+}
+
 async function gundem() {
   const al = (u) => iste(u, { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin');
   const [s, y] = await Promise.allSettled([al(APOSTO_SES), al(APOSTO_YAZI)]);
@@ -294,7 +316,10 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
     return 1;
   }
   const haberler = await dene('Oggusto', env.MEKAN_HABER !== 'kapali', mekanHaberleri, []);
-  const gundemi = await dene('Aposto', env.GUNDEM !== 'kapali', gundem, null);
+  const aposto = await dene('Aposto', env.GUNDEM !== 'kapali', gundem, null);
+  const canli = await dene('bianet', env.GUNDEM !== 'kapali', canliHaberler, []);
+  const gundemi = aposto || canli.length ? { ses: null, yazilar: [], ...aposto, canli } : null;
+  const hava = await dene('Open-Meteo', env.HAVA !== 'kapali', havaDurumu, null);
   const filmler = await dene('TMDB', env.TMDB_TOKEN, () => tmdb(env.TMDB_TOKEN), []);
   let mekanlar = [];
   try { mekanlar = JSON.parse(await readFile(path.join(kok, 'data/mekanlar.json'), 'utf8')); }
@@ -306,7 +331,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
 
   await mkdir(path.join(kok, 'data'), { recursive: true });
-  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler, gundem: gundemi }, null, 1));
+  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler, gundem: gundemi, hava }, null, 1));
   await writeFile(path.join(kok, 'data/elenenler.json'), JSON.stringify(elenen.map((e) => ({ ad: e.ad, kategori: e.hamKategori, kaynak: e.kaynak })), null, 1));
   const biletix = tm.filter((e) => /biletix\./i.test(e.url || '')).length;
   console.log(`${etkinlikler.length} etkinlik yazıldı, ${elenen.length} çocuk etkinliği elendi.`);

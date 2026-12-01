@@ -10,6 +10,8 @@ window.BAN_CONFIG = {
      turler: Konser, Sahne, Stand-up, Film, Sergi, Festival, Spor */
   seda: { ad: 'Seda', turler: [], ilceler: [], kelimeler: [] },
   /* Açılış rengi: uclu, klasik, murdum, gece, nane. Telefonda "Renk" düğmesiyle yapılan seçim bunun önüne geçer. */
+  // Hava durumu her gün bu nokta için gösterilir.
+  hava: { ad: 'Kadıköy', lat: 40.9903, lng: 29.0275 },
   renk: 'uclu',
   googleMapsKey: '',
   haritaId: 'DEMO_MAP_ID'

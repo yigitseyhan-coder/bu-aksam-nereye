@@ -144,5 +144,31 @@
     return s < 5 ? 'Gece' : s < 12 ? 'Sabah' : s < 18 ? 'Öğleden sonra' : 'Akşam';
   };
 
-  g.BAN = { dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+/* Open-Meteo (WMO) hava kodları. */
+const HAVA_ADLARI = { 0: 'Açık', 1: 'Az bulutlu', 2: 'Parçalı bulutlu', 3: 'Kapalı', 45: 'Sisli', 48: 'Sisli', 51: 'Çisenti', 53: 'Çisenti', 55: 'Yoğun çisenti',
+  56: 'Dondurucu çisenti', 57: 'Dondurucu çisenti', 61: 'Hafif yağmur', 63: 'Yağmurlu', 65: 'Kuvvetli yağmur', 66: 'Dondurucu yağmur', 67: 'Dondurucu yağmur',
+  71: 'Hafif kar', 73: 'Karlı', 75: 'Yoğun kar', 77: 'Kar taneli', 80: 'Sağanak', 81: 'Sağanak', 82: 'Kuvvetli sağanak', 85: 'Kar sağanağı', 86: 'Kar sağanağı',
+  95: 'Gök gürültülü', 96: 'Dolu ve fırtına', 99: 'Dolu ve fırtına' };
+const havaAdresi = (yer) => 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: yer.lat, longitude: yer.lng,
+  current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
+  daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'Europe/Istanbul', forecast_days: 5 });
+const tam = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x)));
+/* Beklenmeyen yanıtta null döner; uydurma değer gösterilmez. */
+function havaDonustur(j, simdi = new Date()) {
+  const c = j?.current, g = j?.daily;
+  if (tam(c?.temperature_2m) == null || !Array.isArray(g?.time)) return null;
+  return { zaman: simdi.toISOString(), kaynak: 'Open-Meteo',
+    simdi: { sicaklik: tam(c.temperature_2m), hissedilen: tam(c.apparent_temperature), ruzgar: tam(c.wind_speed_10m), durum: HAVA_ADLARI[c.weather_code] || '' },
+    gunler: g.time.map((gun, i) => ({ gun, enDusuk: tam(g.temperature_2m_min?.[i]), enYuksek: tam(g.temperature_2m_max?.[i]),
+      yagis: tam(g.precipitation_probability_max?.[i]), durum: HAVA_ADLARI[g.weather_code?.[i]] || '' })).filter((x) => x.enDusuk != null && x.enYuksek != null) };
+}
+/* Bugünün tek satırlık özeti ve ne giyileceği. */
+function havaOzeti(hava, gun) {
+  const g = hava?.gunler?.find((x) => x.gun === gun);
+  if (!g) return null;
+  const ogut = [g.yagis >= 50 ? 'Şemsiye al.' : null, g.enYuksek <= 8 ? 'Kalın giyin.' : g.enYuksek >= 30 ? 'Güneşten korun.' : null].filter(Boolean).join(' ');
+  return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
+}
+
+  g.BAN = { havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
 })(globalThis);

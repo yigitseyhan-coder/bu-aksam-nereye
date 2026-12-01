@@ -1,4 +1,5 @@
 node_modules/
+data/onceki.json
 dist/
 .env
 data/events.json

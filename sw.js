@@ -19,3 +19,7 @@ self.addEventListener('fetch', (o) => {
     }
   })());
 });
+self.addEventListener('notificationclick', (o) => {
+  o.notification.close();
+  o.waitUntil(self.clients.matchAll({ type: 'window' }).then((a) => (a[0] ? a[0].focus() : self.clients.openWindow('./'))));
+});

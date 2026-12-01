@@ -4,8 +4,8 @@
   --vurgu: #a10b2b; --vurgu-yazi: #fff6e2; --sekme: #5a0a1e; --krem: #f5f2e6; --cerceve: #d69e2e; --altin: #d69e2e; --secili-yazi: #2d0e16; --selam-1: #3f0514; --selam-2: #6e0a26; --selam-3: #a10b2b; --selam-yazi: #f5f2e6; --selam-parlak: #ffefae;
   --uyari-zemin: #ffefae; --uyari-yazi: #4a2c00;
   --pano: var(--yuzey); --pano-yazi: var(--murekkep);
-  --baslik: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
-  --govde: 'Jost', 'Futura', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --baslik: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
+  --govde: 'Tenor Sans', Optima, Candara, system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -87,7 +87,7 @@ input[type="search"], input[type="text"], input[type="url"], select, textarea { 
 .sana { background: var(--yuzey); border: 1px solid var(--cerceve); border-radius: 14px; padding: 0 12px; margin-top: 14px; }
 .sana h2 { margin-top: 12px; }
 .sana .satir:last-child { border-bottom: 0; }
-.ust-dugmeler { display: flex; gap: 6px; }
+.ust-dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
 .secenekler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .bilgi { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 14px 0 0; padding: 14px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; }
 .bilgi dt { font-weight: 700; }
@@ -124,7 +124,7 @@ footer p + p { margin-top: 6px; }
 .selam .oneri-baslik { margin-top: 16px; font-family: var(--baslik); font-style: italic; font-weight: 600; font-size: 1.25rem; color: var(--selam-parlak); }
 .oneri { margin-top: 8px; padding: 14px; border-radius: 12px; background: var(--yuzey); color: var(--murekkep); }
 .oneri .yer, .oneri .alt-yazi, .oneri .neden { display: block; }
-.kesif { margin-top: 12px; font-size: .92rem; }
+.kesif, .selam .kesif { margin-top: 12px; font-size: .92rem; }
 .selam a { color: var(--selam-parlak); }
 /* renk seçimi */
 .renkler { clear: both; display: grid; gap: 8px; padding-top: 6px; }
@@ -153,3 +153,25 @@ footer p + p { margin-top: 6px; }
 .ilce-grubu summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
 .selam .metin-dugme { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; cursor: pointer; }
 .baglar { display: flex; gap: 12px; flex: none; font-size: .92rem; }
+/* tipografi: Bodoni başlık, Tenor metin. Tenor tek kalınlıktır; sahte kalın üretilmez. */
+body { font-synthesis: style; letter-spacing: .005em; }
+h1, h2, h3, .saat { font-optical-sizing: auto; }
+h1 { font-size: 2.35rem; font-weight: 700; letter-spacing: -.012em; }
+h2 { font-weight: 500; font-size: 1.65rem; }
+h3 { font-weight: 500; font-size: 1.18rem; line-height: 1.25; }
+.saat { font-weight: 500; font-size: 1.28rem; }
+.selam h2 { font-weight: 500; font-size: 2.3rem; line-height: 1.08; }
+.selam .oneri-baslik, .not-metni { font-weight: 500; }
+.dugme, .sekmeler button { border-radius: 3px; }
+.cip, .ruh { border-radius: 3px; }
+.dugme { letter-spacing: .02em; }
+.selam, #gundem details { border-radius: 6px; }
+.kart, .sana, .oneri, .bilgi, .renk, dialog { border-radius: 6px; }
+/* hava ve uyarılar */
+.derece { font-family: var(--baslik); font-size: 4rem; line-height: 1; color: var(--su); margin-top: 10px; }
+.gunluk { list-style: none; margin: 14px 0 0; padding: 0; }
+.gunluk li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--cizgi); }
+.uyari-seridi { margin-top: 12px; padding: 14px; background: var(--yuzey); border: 2px solid var(--vurgu); border-radius: 6px; }
+.uyari-seridi h3 { margin-top: 2px; }
+input[type="time"] { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 6px; padding: 8px 10px; }
+.canli h3 { margin-top: 16px; }

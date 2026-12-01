@@ -41,7 +41,10 @@
       filmler: [],
       mekanHaberleri: [{ ad: 'Örnek: Moda’da yeni açılan bir bistro', url: 'https://example.com/ornek', kaynak: 'Örnek', tarih: new Date().toISOString() }],
       gundem: { ses: { ad: 'Örnek: günün 10 dakikalık sesli özeti', url: null, tarih: new Date().toISOString(), kaynak: 'Örnek' },
-        yazilar: [{ ad: 'Örnek: haftanın 10 maddelik özeti', url: 'https://example.com/ornek-gundem', tarih: new Date().toISOString(), kaynak: 'Örnek' }] },
+        yazilar: [{ ad: 'Örnek: haftanın 10 maddelik özeti', url: 'https://example.com/ornek-gundem', tarih: new Date().toISOString(), kaynak: 'Örnek' }],
+        canli: [{ ad: 'Örnek: şehirden yeni bir haber', url: 'https://example.com/ornek-haber', tarih: new Date().toISOString(), kaynak: 'Örnek' }] },
+      hava: { zaman: new Date().toISOString(), kaynak: 'Örnek', simdi: { sicaklik: 12, hissedilen: 10, ruzgar: 14, durum: 'Parçalı bulutlu' },
+        gunler: [0, 1, 2, 3, 4].map((i) => ({ gun: B.gunEkle(bugun, i), enDusuk: 8 + i, enYuksek: 13 + i, yagis: 20, durum: 'Parçalı bulutlu' })) },
       instagram: {},
       mekanlar: [
         { id: 'ornek-m1', ornek: true, ad: 'Örnek Bistro', tur: 'Bistro', semt: 'Moda', lat: 40.9815, lng: 29.0241, ye: 'Buraya “şunu mutlaka ye” notunuz gelecek', not: '', gittik: true },

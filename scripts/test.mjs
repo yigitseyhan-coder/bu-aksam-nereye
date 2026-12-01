@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../lib.js';
-import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla, gundemSesiAyikla, gundemYazilariAyikla } from './fetch-events.mjs';
+import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla, gundemSesiAyikla, gundemYazilariAyikla, canliHaberAyikla } from './fetch-events.mjs';
+import { bildirimHazirla, gonder } from './bildir.mjs';
 
 const B = globalThis.BAN;
 
@@ -179,4 +180,51 @@ test('gündem akışları ayıklanır', () => {
   assert.equal(r.url, 'https://a.example/1.mp3?a=1&b=2');
   const y = gundemYazilariAyikla(m('Haftalık', '01', '<link>https://a.example/eski</link>') + m('Haftalık', '05', '<link>https://a.example/yeni</link>') + m('Bağlantısız', '04', '<link>javascript:x</link>'));
   assert.deepEqual(y.map((x) => x.url), ['https://a.example/yeni']);
+});
+
+test('hava yanıtı dönüştürülür', () => {
+  const j = { current: { temperature_2m: 5.5, apparent_temperature: 2.4, weather_code: 3, wind_speed_10m: 18.2 },
+    daily: { time: ['2026-12-01', '2026-12-02'], weather_code: [61, 0], temperature_2m_max: [7, null], temperature_2m_min: [4.4, 3], precipitation_probability_max: [60, 10] } };
+  const h = B.havaDonustur(j);
+  assert.deepEqual([h.simdi.sicaklik, h.simdi.hissedilen, h.simdi.durum, h.gunler.length], [6, 2, 'Kapalı', 1]);
+  assert.deepEqual(B.havaOzeti(h, '2026-12-01'), { metin: '4–7°, hafif yağmur, yağış ihtimali %60', ogut: 'Şemsiye al. Kalın giyin.' });
+  assert.equal(B.havaOzeti(h, '2026-12-09'), null);
+  assert.equal(B.havaDonustur({ error: true }), null);
+  assert.match(B.havaAdresi({ lat: 40.99, lng: 29.02 }), /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=40\.99&longitude=29\.02/);
+});
+
+test('son haberler yalnızca bianet bağlantılarıdır', () => {
+  const m = (ad, link, saat) => `<item><title><![CDATA[${ad}]]></title><link>${link}</link><pubDate>Tue, 01 Dec 2026 ${saat}:00 +0300</pubDate></item>`;
+  const r = canliHaberAyikla(m('Eski', 'https://bianet.org/haber/a', '09:00') + m('Yeni', 'https://bianet.org/haber/b', '10:00') + m('Dış', 'https://baska.example/c', '11:00'));
+  assert.deepEqual(r.map((x) => x.ad), ['Yeni', 'Eski']);
+});
+
+test('bildirimler: sabah özeti, yalnızca yeni haber, gece sessiz', () => {
+  const h = (n, saat) => ({ ad: 'Haber ' + n, url: 'https://bianet.org/haber/' + n, tarih: `2026-12-01T${saat}:00.000Z`, kaynak: 'bianet' });
+  const veri = { etkinlikler: [], gundem: { ses: null, canli: [h(3, '09:00'), h(2, '08:00'), h(1, '07:00')] } };
+  const ogle = new Date('2026-12-01T12:23:00+03:00');
+  const r = bildirimHazirla({ mod: 'gundem', veri, onceki: { gundem: { canli: [h(1, '07:00')] } }, simdi: ogle });
+  assert.equal(r.message, 'Haber 3\nve 1 yeni haber daha');
+  assert.equal(r.click, 'https://bianet.org/haber/3');
+  assert.equal(bildirimHazirla({ mod: 'gundem', veri, onceki: veri, simdi: ogle }), null);
+  assert.equal(bildirimHazirla({ mod: 'gundem', veri, onceki: null, simdi: ogle }), null);
+  assert.equal(bildirimHazirla({ mod: 'gundem', veri, onceki: { gundem: { canli: [] } }, simdi: ogle }), null);
+  assert.equal(bildirimHazirla({ mod: 'gundem', veri, onceki: { gundem: { canli: [h(1, '07:00')] } }, simdi: new Date('2026-12-01T23:23:00+03:00') }), null);
+  const s = bildirimHazirla({ mod: 'sabah', veri, simdi: new Date('2026-12-01T07:47:00+03:00'), ad: 'Seda' });
+  assert.equal(s.title, 'Günaydın Seda');
+  assert.match(s.message, /Gündem: Haber 3/);
+});
+
+test('bildirim gizli konu olmadan gönderilmez', async () => {
+  const gercek = globalThis.fetch;
+  const giden = [];
+  globalThis.fetch = async (u, o) => { giden.push([u, JSON.parse(o.body)]); return new Response('{}'); };
+  try {
+    assert.equal(await gonder({ BILDIRIM_MODU: 'deneme' }), 'konu yok');
+    assert.equal(await gonder({ BILDIRIM_MODU: 'deneme', NTFY_KONU: 'kisa' }), 'konu geçersiz');
+    assert.equal(await gonder({ NTFY_KONU: 'deneme-konusu-123456' }), 'mod yok');
+    assert.equal(giden.length, 0);
+    assert.equal(await gonder({ BILDIRIM_MODU: 'deneme', NTFY_KONU: 'deneme-konusu-123456' }), 'gönderildi');
+    assert.equal(giden[0][1].topic, 'deneme-konusu-123456');
+  } finally { globalThis.fetch = gercek; }
 });
