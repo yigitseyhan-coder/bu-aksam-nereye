@@ -44,7 +44,7 @@
         yazilar: [{ ad: 'Örnek: haftanın 10 maddelik özeti', url: 'https://example.com/ornek-gundem', tarih: new Date().toISOString(), kaynak: 'Örnek' }],
         canli: [
           { ad: 'Örnek: İstanbul için kar uyarısı, vapur seferleri iptal edildi', url: 'https://example.com/ornek-uyari', tarih: new Date(Date.now() - 20 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Türkiye', ist: true, acil: true },
-          { ad: 'Örnek: şehirden yeni bir haber', url: 'https://example.com/ornek-haber', tarih: new Date(Date.now() - 50 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Türkiye', ist: false, acil: false },
+          { ad: 'Örnek: şehirden yeni bir haber', url: 'https://example.com/ornek-haber', tarih: new Date(Date.now() - 50 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Türkiye', ist: false, acil: false, ozet: 'Örnek özet: kaynağın verdiği bir iki cümlelik kısa açıklama burada görünür. Haberin tamamı kaynağın sitesinde.' },
           { ad: 'Örnek: dünya gündeminden bir başlık', url: 'https://example.com/ornek-dunya', tarih: new Date(Date.now() - 90 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Dünya', ist: false, acil: false },
           { ad: 'Örnek: yeni bir sergi bu hafta açılıyor', url: 'https://example.com/ornek-sergi', tarih: new Date(Date.now() - 150 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Kültür-sanat', ist: false, acil: false }] },
       hava: { zaman: new Date().toISOString(), kaynak: 'Örnek', simdi: { sicaklik: 12, hissedilen: 10, ruzgar: 14, kod: 2, durum: 'Parçalı bulutlu' },

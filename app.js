@@ -67,6 +67,8 @@
     haberKapali: [].concat(depo.al('haberKapali', [])).filter((x) => typeof x === 'string'),
     haberKat: depo.al('haberKat', ''),
     haberSayi: 15,
+    haberAcik: new Set(),
+    haberKimlik: (u) => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36),
     acilKapali: depo.al('acilKapali', ''),
     hava: null,
     haftaGunu: 0,
@@ -685,7 +687,15 @@
     const kat = HABER_KATEGORILERI.includes(durum.haberKat) ? durum.haberKat : '';
     const canli = tumu.filter((h) => !kat || (kat === 'İstanbul' ? h.ist : h.kat === kat));
     const yeniler = new Set(yeniHaberler().map((h) => h.url));
-    const satirlar = (liste, zaman) => el('ul', { class: 'gundem-yazilar' }, liste.map((y) => el('li', {}, dis(y.ad, y.url),
+    /* Özeti olan haberde başlığa basınca kaynağın kısa özeti açılır; özeti yoksa başlık doğrudan haberi açar. */
+    const baslikOgesi = (y) => {
+      if (!y.ozet) return dis(y.ad, y.url);
+      const acik = durum.haberAcik.has(y.url), alan = 'ozet-' + durum.haberKimlik(y.url);
+      return el('span', {}, el('button', { type: 'button', class: 'haber-baslik', 'aria-expanded': String(acik), 'aria-controls': alan,
+        onclick: () => { if (acik) durum.haberAcik.delete(y.url); else durum.haberAcik.add(y.url); gundemCiz(); } }, y.ad),
+      acik ? el('div', { class: 'haber-ozet', id: alan }, el('p', {}, y.ozet), dis(`Haberin tamamı: ${y.kaynak}`, y.url)) : null);
+    };
+    const satirlar = (liste, zaman) => el('ul', { class: 'gundem-yazilar' }, liste.map((y) => el('li', {}, baslikOgesi(y),
       el('span', { class: 'alt-yazi' }, yeniler.has(y.url) ? [el('span', { class: 'yeni' }, 'Yeni'), ' '] : null, `${y.kaynak}, ${zaman(y.tarih)}`))));
     const cip = (ad, basili, fn) => el('button', { type: 'button', class: 'cip', 'aria-pressed': String(basili), onclick: fn }, ad);
     const kategoriSec = (k) => { durum.haberKat = k; durum.haberSayi = 15; depo.yaz('haberKat', k); gundemCiz(); };

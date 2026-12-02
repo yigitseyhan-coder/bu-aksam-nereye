@@ -215,6 +215,26 @@
     const kat = (KAT_DESEN.find(([, d]) => d.test(s)) || ['Türkiye'])[0];
     return { kat, ist: IST_KELIME.test(s), acil: ACIL_DESEN.test(s) };
   }
+  /* Kaynağın kendi kısa özeti (RSS'teki açıklama): etiketler ve tekrar edilen başlık atılır, en çok iki cümle ve 260 karakter kalır.
+     Kendimiz özet yazmayız; kaynağın verdiği metin kısaltılır. */
+  function haberOzeti(ham, baslik) {
+    const ad = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    let s = String(ham || '').replace(/<[^>]*>/g, ' ')
+      .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (t, k) => {
+        if (k[0] !== '#') return ad[k.toLowerCase()];
+        const n = k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1));
+        return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ';
+      }).replace(/\s+/g, ' ').trim();
+    const b = String(baslik || '').trim();
+    if (b && s.startsWith(b)) s = s.slice(b.length).replace(/^[\s:.\-–—]+/, '');
+    s = s.replace(/\s*(haberin devamı|devamı için|devamını oku|devamı|detaylar için)\b[^.!?]*$/iu, '').trim();
+    if (s.length < 30 || sade(s) === sade(b)) return null;
+    const cumleler = s.match(/[^.!?…]+[.!?…]*\s*/gu) || [s];
+    let son = cumleler[0].trim();
+    if (cumleler[1] && (son + ' ' + cumleler[1].trim()).length <= 260) son += ' ' + cumleler[1].trim();
+    if (son.length > 260) son = son.slice(0, 259).replace(/\s+\S*$/, '') + '…';
+    return son.length >= 30 ? son : null;
+  }
   /* Kaynakları birleştirir: eski, tekrar eden ve fazla haberleri ayıklar; en yeni başta. */
   function haberBirlestir(liste, simdi = Date.now(), kaynakBasina = 12, toplam = 40) {
     const t = +new Date(simdi), alt = t - 36 * 36e5, ust = t + 36e5, gorulen = new Set(), sayac = {};
@@ -361,5 +381,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberBirlestir };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberOzeti, haberBirlestir };
 })(globalThis);

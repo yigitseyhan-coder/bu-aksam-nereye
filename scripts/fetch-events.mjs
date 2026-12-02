@@ -217,6 +217,7 @@ function* rssOgeleri(xml) {
     const zaman = Date.parse(alan('pubDate'));
     if (alan('title') && !Number.isNaN(zaman)) yield {
       ad: alan('title'), link: alan('link'), tarih: new Date(zaman).toISOString(),
+      aciklama: xmlMetin(blok.match(/<description\b[^>]*>([\s\S]*?)<\/description>/)?.[1]),
       ses: xmlMetin(govdesiz.match(/<enclosure\b[^>]*\burl="([^"]*)"/)?.[1])
     };
   }
@@ -255,11 +256,11 @@ export const HABER_AKISLARI = [
 const alanUygun = (url, alan) => { const h = new URL(url).hostname; return h === alan || h === 'www.' + alan || h.endsWith('.' + alan); };
 export function haberAyikla(xml, kaynak, alan) {
   const gorulen = new Set();
-  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad.trim(), url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak }))
+  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad.trim(), url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak, aciklama: o.aciklama }))
     .filter((o) => o.url?.startsWith('https://') && alanUygun(o.url, alan) && B.haberTemiz(o.ad))
     .sort((a, b) => b.tarih.localeCompare(a.tarih))
     .filter((o) => !gorulen.has(o.url) && gorulen.add(o.url))
-    .map((o) => ({ ...o, ...B.haberEtiketle(o.ad) }));
+    .map(({ aciklama, ...o }) => ({ ...o, ...B.haberEtiketle(o.ad), ...(B.haberOzeti(aciklama, o.ad) ? { ozet: B.haberOzeti(aciklama, o.ad) } : {}) }));
 }
 export const canliHaberAyikla = (xml) => haberAyikla(xml, 'bianet', 'bianet.org').slice(0, 6);
 

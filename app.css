@@ -375,3 +375,10 @@ dialog .liste { clear: both; }
 .secenekler { display: grid; gap: 6px; margin: 10px 0; }
 .secenek { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .secenek input { width: 22px; height: 22px; accent-color: var(--vurgu); }
+
+.haber-baslik { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+.haber-baslik::after { content: ' ▾'; color: var(--vurgu); }
+.haber-baslik[aria-expanded="true"]::after { content: ' ▴'; }
+.haber-ozet { margin: 8px 0 4px; padding: 10px 12px; border-left: 3px solid var(--vurgu); background: var(--yuzey); border-radius: 0 12px 12px 0; }
+.haber-ozet p { margin: 0 0 6px; line-height: 1.45; }
+.haber-ozet a { font-weight: 600; font-size: .92rem; }

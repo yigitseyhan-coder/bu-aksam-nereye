@@ -448,3 +448,17 @@ test('haber akışı: yalnızca kendi alan adına giden bağlantılar, etiketli'
   assert.deepEqual(r.map((x) => [x.ad, x.kaynak, x.ist]), [['İstanbul için soğuk hava ve poyraz uyarısı', 'TRT Haber', true]]);
   assert.equal(HABER_AKISLARI.length, 5);
 });
+
+test('haber özeti: kaynağın açıklaması temizlenir ve kısaltılır', () => {
+  const baslik = 'Bakan Fidan NATO toplantısına katılacak';
+  assert.equal(B.haberOzeti('<p>Dışişleri Bakanı Hakan Fidan, yarın Brüksel&#39;de yapılacak toplantıya katılacak.&nbsp;Toplantıda savunma harcamaları görüşülecek. Üçüncü cümle gelmez.</p>', baslik),
+    'Dışişleri Bakanı Hakan Fidan, yarın Brüksel\'de yapılacak toplantıya katılacak. Toplantıda savunma harcamaları görüşülecek.');
+  assert.equal(B.haberOzeti(baslik, baslik), null);
+  assert.equal(B.haberOzeti('Kısa.', baslik), null);
+  assert.equal(B.haberOzeti(baslik + ' - Toplantı yarın Brüksel\'de başlayacak ve iki gün sürecek.', baslik), 'Toplantı yarın Brüksel\'de başlayacak ve iki gün sürecek.');
+  assert.ok(B.haberOzeti('Uzun ' + 'kelime '.repeat(80), baslik).length <= 260);
+  const m = `<item><title>${baslik}</title><link>https://www.trthaber.com/h/1</link><pubDate>Wed, 02 Dec 2026 10:00:00 +0300</pubDate><description><![CDATA[<p>Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.</p>]]></description></item>`;
+  const [h] = haberAyikla(m, 'TRT Haber', 'trthaber.com');
+  assert.equal(h.ozet, "Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.");
+  assert.equal('aciklama' in h, false);
+});
