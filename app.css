@@ -382,3 +382,11 @@ dialog .liste { clear: both; }
 .haber-ozet { margin: 8px 0 4px; padding: 10px 12px; border-left: 3px solid var(--vurgu); background: var(--yuzey); border-radius: 0 12px 12px 0; }
 .haber-ozet p { margin: 0 0 6px; line-height: 1.45; }
 .haber-ozet a { font-weight: 600; font-size: .92rem; }
+
+/* Spotify: kapaklı sanatçı, uygulama içi oynatıcı */
+.sanatcilar li.resimli { padding-left: 8px; gap: 8px; }
+.sanatcilar li img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.sanatcilar .sp-dinle { min-width: 0; min-height: 44px; padding: 0 4px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.sanatcilar .sp-dinle[aria-pressed="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+#sanatci-oynatici:not(:empty), .oynatici:not(:empty) { margin-top: 12px; }
+#sanatci-oynatici iframe, .oynatici iframe, #benim-listem iframe { width: 100%; border: 0; border-radius: 14px; }

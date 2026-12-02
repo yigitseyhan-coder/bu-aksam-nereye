@@ -73,7 +73,10 @@ Kurulum ve anahtar gerekmez; uygulama Spotify hesabına bağlanmaz ve hesabı ok
 - **"Spotify’ı aç"** kullanıcının kendi Spotify uygulamasını ya da sayfasını açar.
 - **Sevdiğin sanatçılar** elle eklenir. Adı bir konser ya da festival başlığında geçerse etkinlik "Bugün"de ve bu sekmede öne çıkar.
   Eşleşme yalnızca addan yapılır: adında sanatçı geçmeyen konserler kaçar, aynı adlı başka bir sanatçı karışabilir.
-- **Çalma listen:** Spotify’dan kopyalanan liste bağlantısı yapıştırılınca Spotify’ın oynatıcısı açılır.
+- **Uygulama içinde dinleme:** sanatçı eklerken adın yerine (ya da adıyla birlikte) Spotify'daki sanatçı sayfasının bağlantısını yapıştır; kapak resmi gelir ve adına basınca Spotify'ın kendi oynatıcısı uygulamanın içinde açılır. Konseri çıkan sanatçıda etkinlik ayrıntısında "Burada dinle" görünür.
+  Ad ve kapak Spotify'ın anahtarsız oEmbed adresinden alınır (hesap bağlanmaz). Çalma listesi, albüm, parça ya da sanatçı bağlantısı "Çalma listen" alanına da yapıştırılabilir.
+  Tür, popülerlik, en çok dinlenen parça ya da sanatçının sonraki konseri gibi bilgiler Spotify API anahtarı ister; eklenmedi.
+- **Çalma listen:** Spotify’dan kopyalanan bağlantı yapıştırılınca Spotify’ın oynatıcısı açılır.
 Sanatçılar ve liste yalnızca o telefonda saklanır. Gerçek telefonda ve gerçek listeyle henüz denenmedi.
 
 ## Etkinlik görselleri
@@ -153,6 +156,7 @@ Yalnızca başlık, saat ve bağlantı alınır; haber kaynağın kendi sitesind
 - Bir akış bozulursa diğerleri çalışır; hangisinin alındığı sayfanın altında yazar. Kapatmak için `GUNDEM=kapali`.
 - Her yayıncının kullanım koşulları okunmadı; yalnızca TRT Haber akışında "TRT Haber" telif notu var. Yayıncıya sorulmadı.
 - **Anlık değil:** haberler GitHub'ın zamanlanmış işiyle gelir; GitHub bunu geciktirir (bir günde tek çalışma görüldü). 6 saatten eski veride uyarı yazar.
+- **Kısa özet:** özeti olan haberde başlığa basınca kaynağın kendi akışındaki kısa açıklama (en çok iki cümle, 260 karakter) açılır; özeti olmayan haberde başlık doğrudan haberi açar. Metni biz yazmayız; arama motoru metinleri alınmaz.
 - Bundle için açık bir bağlantı arayüzü bulunamadı; yalnızca web sitesine giden düğme var.
 
 ## Sana göre

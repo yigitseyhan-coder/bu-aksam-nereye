@@ -462,3 +462,20 @@ test('haber özeti: kaynağın açıklaması temizlenir ve kısaltılır', () =>
   assert.equal(h.ozet, "Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.");
   assert.equal('aciklama' in h, false);
 });
+
+test('haber özeti: TRT biçimi (yorum içinde görsel + CDATA) ve arama motoru metni', () => {
+  const trt = '\n<!--<img src="x.jpg" alt="Başlık"/>--><![CDATA[İstanbul\'da önümüzdeki üç gün soğuk hava etkili olacak. Poyraz bekleniyor.]]>';
+  assert.equal(B.haberOzeti(trt, 'Başlık'), 'İstanbul\'da önümüzdeki üç gün soğuk hava etkili olacak. Poyraz bekleniyor.');
+  assert.equal(B.haberOzeti('3 Aralık Perşembe okullar tatil mi, kar tatili son dakika, valilik duyuruları. Peki, yarın okullar tatil mi?', 'x'), null);
+  assert.equal(B.haberOzeti('', 'x'), null);
+});
+
+test('spotify bağlantısı: liste, albüm, sanatçı, parça; başka adres reddedilir', () => {
+  const id = '0TnOYISbd1XYRBk9myaseg';
+  assert.deepEqual(['playlist', 'album', 'artist', 'track', 'show', 'episode'].map((t) => B.spotifyOge(`https://open.spotify.com/${t}/${id}?si=abc`)?.tur), ['playlist', 'album', 'artist', 'track', 'show', 'episode']);
+  assert.equal(B.spotifyOge(`https://open.spotify.com/intl-tr/artist/${id}`).gomme, `https://open.spotify.com/embed/artist/${id}`);
+  assert.equal(B.spotifyOge(`https://open.spotify.com/track/${id}`).yukseklik, 152);
+  assert.equal(B.spotifyOge(`https://open.spotify.com/artist/${id}`).yukseklik, 352);
+  for (const k of [`http://open.spotify.com/artist/${id}`, `https://evil.example/artist/${id}`, `https://open.spotify.com/user/${id}`, `https://open.spotify.com.evil.example/artist/${id}`, '', null]) assert.equal(B.spotifyOge(k), null);
+  assert.equal(B.spotifyListe(`https://open.spotify.com/playlist/${id}`).gomme, `https://open.spotify.com/embed/playlist/${id}`);
+});

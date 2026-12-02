@@ -61,6 +61,7 @@
     gidilen: depo.al('gidilen', []),
     sanatcilar: [].concat(depo.al('sanatcilar', [])).filter((s) => typeof s?.ad === 'string'),
     calmam: depo.al('calmam', ''),
+    spAcik: '',
     tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
     filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
     mekanFiltre: '',
@@ -579,39 +580,71 @@
     depo.yaz('sanatcilar', liste);
     muzikCiz();
   }
-  /* Virgülle birkaç ad birden yazılabilir. Alan temizlenebilecekse true döner. */
-  function sanatciEkle(metin) {
-    const adlar = String(metin).split(/[,;\n]/).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean);
-    if (!adlar.length) return false;
-    const eldeki = new Set(durum.sanatcilar.map((s) => B.sade(s.ad))), yeni = [];
-    let elenen = 0;
-    for (const ad of adlar) {
-      if (!B.eslesebilir(ad)) { elenen++; continue; }
-      const k = B.sade(ad);
-      if (!eldeki.has(k)) { eldeki.add(k); yeni.push({ ad }); }
+  const SP_SANATCI = /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?artist\/([A-Za-z0-9]{10,40})[^\s,;]*/g;
+  /* Spotify'ın anahtarsız oEmbed adresi: sanatçının adı ve kapak resmi. Alınamazsa null. */
+  async function spotifyBilgi(id) {
+    try {
+      const r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/artist/' + id),
+        { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+      if (!r.ok) return null;
+      const j = await r.json();
+      const ad = String(j.title || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      return ad ? { ad, resim: B.afisUrl(j.thumbnail_url) } : null;
+    } catch { return null; }
+  }
+  /* Virgülle birkaç ad birden yazılabilir; Spotify sanatçı bağlantısı da yapıştırılabilir ("Teoman bağlantı" ya da yalnızca bağlantı).
+     Alan temizlenebilecekse true döner. */
+  async function sanatciEkle(metin) {
+    const baglar = [...String(metin).matchAll(SP_SANATCI)].map((x) => x[1]);
+    const adlar = String(metin).replace(SP_SANATCI, ' ').split(/[,;\n]/).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean);
+    const adaylar = [];
+    if (baglar.length === 1 && adlar.length <= 1) {
+      const bilgi = adlar[0] ? null : await spotifyBilgi(baglar[0]);
+      const ad = adlar[0] || bilgi?.ad;
+      if (!ad) { ipucu('Bağlantıdan sanatçı adını alamadım. Adı da yazıp bağlantıyla birlikte ekle.'); return false; }
+      adaylar.push({ ad, spotify: baglar[0], resim: bilgi?.resim || null });
+    } else {
+      for (const id of baglar) { const b = await spotifyBilgi(id); if (b) adaylar.push({ ad: b.ad, spotify: id, resim: b.resim }); }
+      if (baglar.length && baglar.length > adaylar.length) { ipucu('Bazı bağlantılardan ad alınamadı. Tek tek, adıyla birlikte ekle.'); }
+      adaylar.push(...adlar.map((ad) => ({ ad })));
     }
-    if (!yeni.length) { ipucu(elenen ? 'Bu ad konser adlarında ayırt edilemiyor.' : 'Zaten listende.'); return !elenen; }
-    sanatciKaydet([...yeni, ...durum.sanatcilar].slice(0, 100));
-    const konserli = sevilenKonserler().some((e) => yeni.includes(dinlenen(e)));
-    ipucu(`${yeni.length === 1 ? yeni[0].ad : yeni.length + ' sanatçı'} eklendi.${konserli ? ' Konseri aşağıda.' : ''}${elenen ? ' Ayırt edilemeyen adlar atlandı.' : ''}`);
+    if (!adaylar.length) return false;
+    let liste = durum.sanatcilar.slice(), elenen = 0, eklenen = 0, guncel = 0;
+    const yeniler = [];
+    for (const a of adaylar) {
+      if (!B.eslesebilir(a.ad)) { elenen++; continue; }
+      const k = B.sade(a.ad), var_ = liste.findIndex((x) => B.sade(x.ad) === k);
+      if (var_ < 0) { const y = a.spotify ? a : { ad: a.ad }; liste = [y, ...liste]; yeniler.push(y); eklenen++; }
+      else if (a.spotify && !liste[var_].spotify) { liste[var_] = { ...liste[var_], spotify: a.spotify, resim: a.resim || null }; guncel++; }
+    }
+    if (!eklenen && !guncel) { ipucu(elenen ? 'Bu ad konser adlarında ayırt edilemiyor.' : 'Zaten listende.'); return !elenen; }
+    sanatciKaydet(liste.slice(0, 100));
+    const konserli = sevilenKonserler().some((e) => yeniler.includes(dinlenen(e)));
+    ipucu(`${eklenen === 1 ? yeniler[0].ad : eklenen > 1 ? eklenen + ' sanatçı' : 'Spotify bağlantısı'} eklendi.${konserli ? ' Konseri aşağıda.' : ''}${elenen ? ' Ayırt edilemeyen adlar atlandı.' : ''}`);
     return true;
   }
+
+  /* Spotify'ın kendi oynatıcısı uygulamanın içinde açılır; giriş bilgisi bize gelmez. */
+  const spotifyGomme = (oge, baslik) => (ONIZLEME
+    ? el('p', { class: 'alt-yazi' }, 'Önizlemede oynatıcı açılmaz; yayında burada görünür.')
+    : el('iframe', { src: oge.gomme, title: baslik, height: String(oge.yukseklik), loading: 'lazy', allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture' }));
 
   const yazAlani = (ozellik, gonder) => el('input', { autocomplete: 'off', enterkeyhint: 'done', ...ozellik,
     onkeydown: (o) => { if (o.key === 'Enter' && !o.isComposing) { o.preventDefault(); gonder(); } } });
 
   /* Bölümün iskeleti bir kez kurulur: yazılan metin ve çalan liste ekran yenilenince kaybolmaz. */
   function muzikKur() {
-    const ekle = () => { if (sanatciEkle(girdi.value)) girdi.value = ''; girdi.focus(); };
-    const girdi = yazAlani({ type: 'text', id: 'sanatci-ad', placeholder: 'Örneğin Teoman', 'aria-labelledby': 'sanatci-baslik' }, ekle);
+    const ekle = async () => { if (await sanatciEkle(girdi.value)) girdi.value = ''; girdi.focus(); };
+    const girdi = yazAlani({ type: 'text', id: 'sanatci-ad', placeholder: 'Ad ya da Spotify bağlantısı', 'aria-labelledby': 'sanatci-baslik' }, ekle);
     $('muzik').append(
       el('div', { class: 'muzik-kart' }, el('h2', {}, 'Spotify hesabın'),
         el('p', {}, 'Spotify kendi uygulamasında ya da sayfasında açılır. Giriş bilgin buraya gelmez.'),
         el('div', { class: 'sira' }, dis('Spotify’ı aç', 'https://open.spotify.com/', 'dugme ana'))),
       el('h2', { id: 'sanatci-baslik' }, 'Sevdiğin sanatçılar'),
-      el('p', { class: 'alt-yazi' }, 'Ekle; konseri listeye düşünce burada ve “Bugün”de öne çıkar. Virgülle birkaç ad yazabilirsin.'),
+      el('p', { class: 'alt-yazi' }, 'Ekle; konseri listeye düşünce burada ve “Bugün”de öne çıkar. Virgülle birkaç ad yazabilirsin. Spotify’da sanatçı sayfasının bağlantısını yapıştırırsan kapağı gelir ve şarkılarını burada dinlersin.'),
       el('div', { class: 'ekle-satiri' }, girdi, dugme('Ekle', ekle, 'ana')),
       el('ul', { id: 'sanatcilar', class: 'sanatcilar', 'aria-label': 'Eklediğin sanatçılar' }),
+      el('div', { id: 'sanatci-oynatici' }),
       el('div', { id: 'sevilen-konserler' }),
       el('div', { id: 'benim-listem' }));
     listemCiz();
@@ -621,10 +654,18 @@
     kutu.hidden = durum.sekme !== 'spotify';
     if (kutu.hidden) return;
     if (!kutu.childElementCount) muzikKur();
-    $('sanatcilar').replaceChildren(...durum.sanatcilar.map((s) => el('li', {}, dis(s.ad, spotifyAra(s.ad)),
+    $('sanatcilar').replaceChildren(...durum.sanatcilar.map((s) => el('li', { class: s.resim ? 'resimli' : '' },
+      s.resim ? el('img', { src: s.resim, alt: '', width: 36, height: 36, loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+      s.spotify ? el('button', { type: 'button', class: 'sp-dinle', 'aria-pressed': String(durum.spAcik === s.spotify), 'aria-label': `${s.ad}: Spotify’da burada dinle`,
+        onclick: () => { durum.spAcik = durum.spAcik === s.spotify ? '' : s.spotify; muzikCiz(); } }, s.ad)
+        : dis(s.ad, spotifyAra(s.ad)),
       el('button', { type: 'button', 'aria-label': 'Çıkar: ' + s.ad, onclick: () => {
+        if (durum.spAcik === s.spotify) durum.spAcik = '';
         sanatciKaydet(durum.sanatcilar.filter((x) => x !== s)); $('sanatci-ad').focus(); ipucu(`${s.ad} çıkarıldı.`);
       } }, '×'))));
+    const acik = durum.sanatcilar.find((x) => x.spotify && x.spotify === durum.spAcik);
+    const oge = acik && B.spotifyOge('https://open.spotify.com/artist/' + acik.spotify);
+    $('sanatci-oynatici').replaceChildren(...(oge ? [spotifyGomme(oge, acik.ad + ' (Spotify)'), el('div', { class: 'sira' }, dis('Spotify’da aç', oge.url, 'dugme'))] : []));
     const konser = sevilenKonserler();
     $('sevilen-konserler').replaceChildren(...(durum.sanatcilar.length ? [el('h2', {}, 'Sahnede'), konser.length
       ? konserListesi(konser.slice(0, 10))
@@ -633,22 +674,21 @@
 
   /* Kullanıcının kendi çalma listesi: bağlantı yapıştırılır, Spotify'ın oynatıcısı açılır. */
   function listemCiz() {
-    const liste = B.spotifyListe(durum.calmam);
+    const liste = B.spotifyOge(durum.calmam);
     const sakla = (adres) => { durum.calmam = adres; depo.yaz('calmam', adres); listemCiz(); };
     const baslik = el('h2', { id: 'liste-baslik' }, 'Çalma listen');
     if (liste) return $('benim-listem').replaceChildren(baslik,
-      ONIZLEME ? el('p', { class: 'alt-yazi' }, 'Listen kaydedildi. Önizlemede oynatıcı açılmaz; yayında burada görünür.')
-        : el('iframe', { src: liste.gomme, title: 'Çalma listen', height: '352', loading: 'lazy', allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture' }),
+      spotifyGomme(liste, 'Çalma listen'),
       el('div', { class: 'sira' }, dis('Spotify’da aç', liste.url, 'dugme'), dugme('Listeyi değiştir', () => { sakla(''); $('liste-adresi').focus(); }, 'hayalet')));
-    const uyari = el('p', { class: 'durum', role: 'alert', hidden: true }, 'Bu bir çalma listesi bağlantısı değil. open.spotify.com adresli liste bağlantısını yapıştır.');
+    const uyari = el('p', { class: 'durum', role: 'alert', hidden: true }, 'Bu bir Spotify bağlantısı değil. open.spotify.com adresli liste, albüm, sanatçı ya da parça bağlantısını yapıştır.');
     const ekle = () => {
-      const yeni = B.spotifyListe(girdi.value);
+      const yeni = B.spotifyOge(girdi.value);
       if (!yeni) { uyari.hidden = false; return girdi.focus(); }
-      sakla(yeni.url); ipucu('Çalma listen eklendi.');
+      sakla(yeni.url); ipucu('Spotify bağlantın eklendi.');
     };
-    const girdi = yazAlani({ type: 'url', id: 'liste-adresi', placeholder: 'Liste bağlantısını yapıştır', 'aria-labelledby': 'liste-baslik' }, ekle);
+    const girdi = yazAlani({ type: 'url', id: 'liste-adresi', placeholder: 'Spotify bağlantısını yapıştır', 'aria-labelledby': 'liste-baslik' }, ekle);
     $('benim-listem').replaceChildren(baslik,
-      el('p', { class: 'alt-yazi' }, 'Spotify’da listeni aç, “Paylaş” menüsünden bağlantıyı kopyala ve buraya yapıştır.'),
+      el('p', { class: 'alt-yazi' }, 'Spotify’da çalma listesi, albüm, sanatçı ya da parça için “Paylaş” menüsünden bağlantıyı kopyala ve buraya yapıştır; oynatıcı burada açılır.'),
       el('div', { class: 'ekle-satiri' }, girdi, dugme('Ekle', ekle, 'ana')), uyari);
   }
 
@@ -1061,6 +1101,8 @@
     const konu = e.ad.split(/\s[-–|:]\s/)[0];
     const sanatci = dinlenen(e);
     const grup = (ad, ...ogeler) => el('div', { class: 'eylem' }, el('h3', {}, ad), el('div', { class: 'sira' }, ogeler));
+    const spOge = sanatci?.spotify && B.spotifyOge('https://open.spotify.com/artist/' + sanatci.spotify);
+    const oynatici = el('div', { class: 'oynatici' });
     return el('div', { class: 'uygulamalar' },
       grup('Birlikte gidelim', dugme('Davet kartı hazırla', () => davetAc(e)),
         dis('WhatsApp’tan yaz', 'https://wa.me/?text=' + encodeURIComponent(paylasMetni(e)), 'dugme')),
@@ -1070,7 +1112,9 @@
       yerVar ? grup('Eve dönüş', dis('Buradan eve (toplu taşıma)', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: tamAdres(m), travelmode: 'transit' }), 'dugme'),
         e.saatVar && Number(B.saat(e.baslangic).slice(0, 2)) >= 19 ? dis('Son sefer saatleri', 'https://www.google.com/search?q=' + encodeURIComponent('İstanbul gece metro marmaray vapur son sefer saati'), 'dugme') : null) : null,
       e.kategori === 'Konser' || sanatci ? grup('Önce dinle', dis(sanatci ? `Spotify’da ${sanatci.ad}` : 'Spotify’da ara',
-        spotifyAra(sanatci ? sanatci.ad : konu), 'dugme')) : null,
+        spotifyAra(sanatci ? sanatci.ad : konu), 'dugme'),
+        spOge ? dugme('Burada dinle', () => oynatici.replaceChildren(...(oynatici.childElementCount ? [] : [spotifyGomme(spOge, sanatci.ad + ' (Spotify)')])), 'hayalet') : null) : null,
+      spOge ? oynatici : null,
       e.kategori === 'Film' ? grup('Filme bak', dis('Letterboxd’da ara', 'https://letterboxd.com/search/' + encodeURIComponent(konu) + '/', 'dugme')) : null);
   }
 

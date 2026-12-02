@@ -219,7 +219,8 @@
      Kendimiz özet yazmayız; kaynağın verdiği metin kısaltılır. */
   function haberOzeti(ham, baslik) {
     const ad = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-    let s = String(ham || '').replace(/<[^>]*>/g, ' ')
+    /* Yorum satırları (TRT'de görsel etiketi) ve CDATA sarmalayıcısı önce atılır. */
+    let s = String(ham || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ')
       .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (t, k) => {
         if (k[0] !== '#') return ad[k.toLowerCase()];
         const n = k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1));
@@ -233,7 +234,9 @@
     let son = cumleler[0].trim();
     if (cumleler[1] && (son + ' ' + cumleler[1].trim()).length <= 260) son += ' ' + cumleler[1].trim();
     if (son.length > 260) son = son.slice(0, 259).replace(/\s+\S*$/, '') + '…';
-    return son.length >= 30 ? son : null;
+    /* Arama motoru metinleri (tarihle başlayan, soru soran) özet sayılmaz. */
+    if (son.length < 30 || /\?/.test(son) || /^\d{1,2} (ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)/.test(sade(son))) return null;
+    return son;
   }
   /* Kaynakları birleştirir: eski, tekrar eden ve fazla haberleri ayıklar; en yeni başta. */
   function haberBirlestir(liste, simdi = Date.now(), kaynakBasina = 12, toplam = 40) {
@@ -293,6 +296,12 @@
   function spotifyListe(u) {
     const m = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]{10,40})(?:[/?#]|$)/.exec(String(u || '').trim());
     return m ? { url: `https://open.spotify.com/playlist/${m[1]}`, gomme: `https://open.spotify.com/embed/playlist/${m[1]}` } : null;
+  }
+
+  /* Spotify bağlantısı: liste, albüm, sanatçı, parça, podcast. Yalnızca open.spotify.com ve https kabul edilir. */
+  function spotifyOge(u) {
+    const x = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|artist|track|show|episode)\/([A-Za-z0-9]{10,40})(?:[/?#]|$)/.exec(String(u || '').trim());
+    return x ? { tur: x[1], id: x[2], url: `https://open.spotify.com/${x[1]}/${x[2]}`, gomme: `https://open.spotify.com/embed/${x[1]}/${x[2]}`, yukseklik: ['track', 'episode'].includes(x[1]) ? 152 : 352 } : null;
   }
 
   /* "Sana göre" puanı: sevilen sanatçılar, tercihler, gidilen yerler ve kaydedilen türler. Nedenleri de döndürür. */
@@ -381,5 +390,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberOzeti, haberBirlestir };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberOzeti, haberBirlestir };
 })(globalThis);
