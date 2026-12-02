@@ -13,7 +13,7 @@
   { "ad": "Fade Stage & Coffee", "eio": [7729] },
   { "ad": "Ora Arena", "eio": [852] },
 
-  { "ad": "Zorlu PSM", "ilce": "Beşiktaş" },
+  { "ad": "Zorlu PSM", "ilce": "Beşiktaş", "adlar": ["Zorlu Performans Sanatları Merkezi", "Zorlu Center PSM", "Turkcell Platinum Sahnesi"] },
   { "ad": "Blind İstanbul", "ilce": "Beyoğlu", "adlar": ["Blind"], "baglam": true },
   { "ad": "Babylon", "ilce": "Şişli", "baglam": true },
   { "ad": "Süreyya Operası", "ilce": "Kadıköy" },

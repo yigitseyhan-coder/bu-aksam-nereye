@@ -432,7 +432,9 @@
   function sahneBolumu() {
     const satir_ = ([ad, ilce, tur, not]) => el('li', { class: 'sahne' },
       el('div', {}, el('strong', {}, ad), el('span', { class: 'alt-yazi' }, tur + (not ? ' · ' + SAHNE_NOTU[not] : ''))),
-      el('div', { class: 'baglar' }, dis('Harita', haritaAra(`${ad} ${ilce} İstanbul`)),
+      el('div', { class: 'baglar' },
+        el('button', { type: 'button', class: 'metin-dugme', onclick: () => { durum.filtre.mekan = ad; durum.filtre.ilce = ''; depo.yaz('filtre', durum.filtre); sekmeAc('bugun'); } }, 'Etkinlikleri'),
+        dis('Harita', haritaAra(`${ad} ${ilce} İstanbul`)),
         dis('Program', 'https://www.google.com/search?q=' + encodeURIComponent(`${ad} etkinlik programı`))));
     const liste_ = (ilce) => el('ul', { class: 'liste' }, SAHNELER.filter((x) => x[1] === ilce).map(satir_));
     return el('section', { id: 'sahneler' }, el('h2', {}, ilceSecimi ? `${ilceSecimi} sahneleri` : 'Sahneler ve arenalar'),
@@ -969,6 +971,7 @@
   function sonuclariCiz() {
     const kutu = $('sonuclar');
     if (!kutu) return;
+    if (durum.filtre.mekan) { kutu.replaceChildren(...sahneSonuclari()); return; }
     const bugun = B.gun(Date.now());
     const hafta = durum.sekme === 'hafta';
     const g = B.gunEkle(bugun, hafta ? durum.haftaGunu : 0);
@@ -1019,6 +1022,53 @@
     }));
   }
 
+  /* Sahne seçici: etkinliği görünen sahneler önce (sayısıyla), sonra bilinen diğer sahneler.
+     Bilinen sahneler: veriyle gelen salon listesi ve elle derlenen SAHNELER. */
+  function sahneSecenekleri(ilce) {
+    const bugun = B.gun(Date.now()), sayim = new Map(), ilceDe = new Map();
+    for (const e of durum.veri.etkinlikler) {
+      if (B.gun(e.baslangic) < bugun) continue;
+      for (const ad of new Set(seanslari(e).map((s) => s.mekan?.ad).filter(Boolean))) sayim.set(ad, (sayim.get(ad) || 0) + 1);
+    }
+    for (const e of durum.veri.etkinlikler) for (const s of seanslari(e)) if (s.mekan?.ad && s.mekan.ilce) ilceDe.set(s.mekan.ad, s.mekan.ilce);
+    for (const s of durum.veri.salonlar || []) if (s?.ad && s.ilce && !ilceDe.has(s.ad)) ilceDe.set(s.ad, s.ilce);
+    for (const [ad, i] of SAHNELER) if (!ilceDe.has(ad)) ilceDe.set(ad, i);
+    const tumAdlar = [...new Set([...sayim.keys(), ...(durum.veri.salonlar || []).map((s) => s?.ad), ...SAHNELER.map((x) => x[0])].filter(Boolean))]
+      .filter((ad) => !ilce || !ilceDe.get(ad) || B.sade(ilceDe.get(ad)) === B.sade(ilce));
+    const sirali = (l) => l.sort((a, b) => a.localeCompare(b, 'tr'));
+    const var_ = tumAdlar.filter((ad) => sayim.get(ad)).sort((a, b) => sayim.get(b) - sayim.get(a) || a.localeCompare(b, 'tr'));
+    return { sayim, var_, diger: sirali(tumAdlar.filter((ad) => !sayim.get(ad))), tum: tumAdlar };
+  }
+  function sahneSecici(deger, { sayim, var_, diger }) {
+    const s = el('select', { id: 'mekan', 'aria-label': 'Sahne ve mekân', onchange: (o) => filtreDegis('mekan', o.target.value) },
+      el('option', { value: '' }, 'Tüm sahne ve arenalar'),
+      var_.length ? el('optgroup', { label: 'Etkinliği görünenler' }, var_.map((ad) => el('option', { value: ad }, `${ad} (${sayim.get(ad)})`))) : null,
+      diger.length ? el('optgroup', { label: 'Listedeki diğer sahneler' }, diger.map((ad) => el('option', { value: ad }, ad))) : null);
+    s.value = deger;
+    return s;
+  }
+  /* Bir sahne seçilince gün sekmesine bakılmaz: önümüzdeki günlerin hepsi gün gün listelenir. */
+  function sahneSonuclari() {
+    const f = durum.filtre, bugun = B.gun(Date.now()), parca = [];
+    let toplam = 0;
+    for (let i = 0; i < 8; i++) {
+      const g = B.gunEkle(bugun, i), liste = gununListesi(g).baslayan.filter((e) => !gecti(e));
+      if (!liste.length) continue;
+      toplam += liste.length;
+      parca.push(el('h2', {}, i === 0 ? 'Bugün' : uzunGun(g)), el('ul', { class: 'liste' }, liste.map((e) => satir(e))));
+    }
+    const suren = gununListesi(bugun).suren;
+    if (suren.length) parca.push(el('h2', {}, 'Süren etkinlikler'), el('ul', { class: 'liste' }, suren.map((e) => satir(e, true))));
+    const ara = (ek) => 'https://www.google.com/search?q=' + encodeURIComponent(`${ek}${f.mekan}`);
+    const baslik = el('p', { class: 'alt-yazi' }, `${f.mekan}: önümüzdeki 8 günde listede görünenler. Salonu bilinmeyen etkinlikler burada çıkmaz.`);
+    const kaldir = el('div', { class: 'sira' }, dugme('Sahne seçimini kaldır', () => filtreDegis('mekan', ''), 'hayalet'));
+    if (!toplam && !suren.length) return [baslik,
+      el('p', { class: 'bos' }, `${f.mekan} için bu listede etkinlik görünmüyor. Liste her etkinliği kapsamıyor.`),
+      el('div', { class: 'sira' }, dis('Programına bak', ara('') + ' etkinlik programı', 'dugme'), dis('Biletix’te ara', ara('site:biletix.com '), 'dugme'), dis('Passo’da ara', ara('site:passo.com.tr '), 'dugme')),
+      kaldir];
+    return [baslik, ...parca, kaldir];
+  }
+
   function etkinlikGorunumu() {
     const f = durum.filtre;
     const hafta = durum.sekme === 'hafta';
@@ -1028,9 +1078,8 @@
     const ilceler = ilceVar ? sirala([...ILCELER, ...durum.veri.etkinlikler.map((e) => e.mekan?.ilce)
       .filter((x) => x && !ILCELER.some((i) => B.sade(i) === B.sade(x)))]) : [];
     if (f.ilce && !ilceler.includes(f.ilce)) f.ilce = '';
-    const sahneler = sirala(durum.veri.etkinlikler.flatMap(seanslari).filter((e) => !f.ilce || B.sade(e.mekan?.ilce) === B.sade(f.ilce))
-      .map((e) => e.mekan?.ad));
-    if (f.mekan && !sahneler.includes(f.mekan)) f.mekan = '';
+    const sahneBilgisi = sahneSecenekleri(f.ilce);
+    if (f.mekan && !sahneBilgisi.tum.includes(f.mekan)) f.mekan = '';
     /* Kaynakta bulunmayan bilgiye ait filtre gösterilmez ve uygulanmaz. */
     const yakaVar = durum.veri.etkinlikler.some((e) => B.yaka(e.mekan?.lat, e.mekan?.lng));
     const ucretVar = durum.veri.etkinlikler.some((e) => e.ucretsiz === true);
@@ -1049,10 +1098,10 @@
     const ek = [
       yakaVar && secim('yaka', 'İki yaka', f.yaka, ['Anadolu', 'Avrupa']),
       ilceler.length > 0 && secim('ilce', 'Tüm ilçeler', f.ilce, ilceler),
-      sahneler.length > 0 && secim('mekan', 'Tüm sahne ve arenalar', f.mekan, sahneler),
+      sahneBilgisi.tum.length > 0 && sahneSecici(f.mekan, sahneBilgisi),
       ucretVar && cip('Ücretsiz', f.ucretsiz, () => filtreDegis('ucretsiz', !f.ucretsiz))].filter(Boolean);
     return [
-      hafta ? gunSecici() : el('h2', {}, 'Bugün ne var?'),
+      f.mekan ? el('h2', {}, f.mekan) : hafta ? gunSecici() : el('h2', {}, 'Bugün ne var?'),
       el('div', { class: 'cipler', role: 'group', 'aria-label': 'Tür' },
         cip('Hepsi', !f.kategori, () => filtreDegis('kategori', '')),
         KATEGORILER.filter((k) => eldeki.has(k) || f.kategori === k).map((k) => cip(k, f.kategori === k, () => filtreDegis('kategori', f.kategori === k ? '' : k)))),

@@ -368,7 +368,7 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   const etkinlikler = B.tekillestir(kalan).map(({ hamKategori, ...e }) => e);
 
   await mkdir(path.join(kok, 'data'), { recursive: true });
-  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler, gundem: gundemi, hava }, null, 1));
+  await writeFile(path.join(kok, 'data/events.json'), JSON.stringify({ ornek: false, uretildi: new Date().toISOString(), kaynaklar, salonlar: salonlar.map(({ ad, ilce }) => (ilce ? { ad, ilce } : { ad })), etkinlikler, filmler, instagram: ig, mekanHaberleri: haberler, gundem: gundemi, hava }, null, 1));
   await writeFile(path.join(kok, 'data/elenenler.json'), JSON.stringify(elenen.map((e) => ({ ad: e.ad, kategori: e.hamKategori, kaynak: e.kaynak })), null, 1));
   const biletix = tm.filter((e) => /biletix\./i.test(e.url || '')).length;
   console.log(`${etkinlikler.length} etkinlik yazıldı, ${elenen.length} çocuk etkinliği elendi.`);

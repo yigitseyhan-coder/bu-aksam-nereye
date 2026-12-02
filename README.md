@@ -97,6 +97,10 @@ Telefon destekliyorsa doğrudan gönderilir; desteklemiyorsa indirilir ya da bas
 Etkinlik afişi kullanılmaz. Uygulama bağlantısı paylaşılınca `icons/onizleme.png` görünür.
 
 ## Karşılama ve mekân yazıları
+- Sahne seçici (Bugün/Hafta sekmesi): `data/salonlar.json` verinin içine `salonlar` olarak yazılır; etkinliği görünen sahneler
+  sayısıyla üstte, diğerleri altta listelenir. Sahne seçilince gün sekmesine bakılmaz, önümüzdeki 8 günün hepsi gün gün gösterilir.
+  Salonu bilinmeyen etkinlikler (kaynakta yaklaşık %40'ında mekân vardır) bu görünümde çıkmaz; boşsa Google, Biletix ve Passo
+  arama bağlantıları verilir. Mekânlar sekmesindeki "Etkinlikleri" düğmesi aynı seçimi açar.
 - Ad `config.js` → `seda.ad`. Selam saate göre değişir; ruh hali seçimi o gün için o telefonda saklanır.
 - "Gülmek istiyorum": önce stand-up ve komedi, sonra film, sonra diğer sahne oyunları. Komedi, ad ya da duyurudaki
   sözcüklerden (komedi, kahkaha, stand up, açık mikrofon…) tahmin edilir; yanılabilir.

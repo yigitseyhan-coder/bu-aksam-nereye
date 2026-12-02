@@ -38,6 +38,7 @@
         bitis: surer ? `${B.gunEkle(bugun, surer)}T19:00:00+03:00` : null,
         url: null, biletUrl: null, gorsel: null
       })),
+      salonlar: [{ ad: 'Zorlu PSM', ilce: 'Beşiktaş' }, { ad: 'Örnek Sahne', ilce: 'Kadıköy' }],
       filmler: [],
       mekanHaberleri: [{ ad: 'Örnek: Moda’da yeni açılan bir bistro', url: 'https://example.com/ornek', kaynak: 'Örnek', tarih: new Date().toISOString() }],
       gundem: { ses: { ad: 'Örnek: günün 10 dakikalık sesli özeti', url: null, tarih: new Date().toISOString(), kaynak: 'Örnek' },

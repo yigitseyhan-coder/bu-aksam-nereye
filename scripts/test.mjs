@@ -212,6 +212,7 @@ test('salon numarası bilinen mekân, akışın mekân süzgeciyle işaretlenir;
     const v = JSON.parse(await readFile(path.join(kok, 'data/events.json'), 'utf8'));
     assert.deepEqual([v.etkinlikler[0].mekan.ad, v.etkinlikler[0].mekan.kaynak], ['Arter', 'liste']);
     assert.ok(sorulan.includes('https://etkinlik.io/rss/sorgu?mekanIds=1271'));
+    assert.deepEqual(v.salonlar, [{ ad: 'Arter' }, { ad: 'Kapalı Salon' }]);
   } finally {
     globalThis.fetch = gercek;
     await rm(kok, { recursive: true, force: true });
@@ -220,6 +221,7 @@ test('salon numarası bilinen mekân, akışın mekân süzgeciyle işaretlenir;
 
 test('depodaki salon listesi okunur ve her satırın adı vardır', async () => {
   const s = JSON.parse(await readFile(new URL('../data/salonlar.json', import.meta.url), 'utf8'));
+  assert.ok(s.some((x) => x.ad === 'Zorlu PSM' && x.adlar.includes('Zorlu Performans Sanatları Merkezi')));
   assert.ok(s.length > 30 && s.every((x) => x.ad && (!x.ilce || B.ILCELER.includes(x.ilce)) && (!x.eio || x.eio.every(Number.isInteger))));
 });
 

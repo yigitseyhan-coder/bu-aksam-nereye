@@ -390,3 +390,4 @@ dialog .liste { clear: both; }
 .sanatcilar .sp-dinle[aria-pressed="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 #sanatci-oynatici:not(:empty), .oynatici:not(:empty) { margin-top: 12px; }
 #sanatci-oynatici iframe, .oynatici iframe, #benim-listem iframe { width: 100%; border: 0; border-radius: 14px; }
+.baglar .metin-dugme { min-height: 44px; padding: 0 8px; }
