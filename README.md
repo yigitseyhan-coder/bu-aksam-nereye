@@ -96,6 +96,14 @@ Etkinlik ayrıntısında "Davet kartı hazırla" o günün havasına ve saatine 
 Telefon destekliyorsa doğrudan gönderilir; desteklemiyorsa indirilir ya da basılı tutularak kaydedilir.
 Etkinlik afişi kullanılmaz. Uygulama bağlantısı paylaşılınca `icons/onizleme.png` görünür.
 
+## Ulaşım sekmesi
+- Üstte haber akışından süzülen ulaşım başlıkları (Marmaray, vapur, metrobüs vb.; başlığa bakan bir tahmindir, kaçırılan olabilir).
+- Metro İstanbul için doğrudan alt sayfalar (Sefer Tarifeleri: hat, istasyon, güzergah seçilir; "Şimdi / Sonra / İlk ve Son Tren"), Arızalar, Duyurular, Ağ Haritası, Erişilebilirlik. Marmaray (TCDD Taşımacılık) ve Şehir Hatları için resmi sayfa bağlantıları. Sefer saatleri **saklanmaz**:
+  tarifeler yaz/kış, hafta sonu ve özel günlere göre değişir, eski saat kullanıcıyı yanıltır.
+- Nöbetçi eczane: İstanbul Eczacı Odası ve İBB Eczane resmi sayfaları. Liste her gün değiştiği için uygulamada tutulmaz.
+- ATM: Google Haritalar araması (telefonun konumuyla). Çalışıp çalışmadığı bilinmez.
+- İBB Açık Veri (data.ibb.gov.tr) metro tarifesi servisi var ama bu ortamdan doğrulanamadı; bağlanırsa saat gösterimi eklenebilir.
+
 ## Karşılama ve mekân yazıları
 - Sahne seçici (Bugün/Hafta sekmesi): `data/salonlar.json` verinin içine `salonlar` olarak yazılır; etkinliği görünen sahneler
   sayısıyla üstte, diğerleri altta listelenir. Sahne seçilince gün sekmesine bakılmaz, önümüzdeki 8 günün hepsi gün gün gösterilir.

@@ -202,6 +202,15 @@
   ];
   const ACIL_DESEN = /(\d+ \d+ buyuklugunde|siddetinde) deprem|deprem (meydana geldi|oldu)( |$)|tsunami|(sari|turuncu|kirmizi) kod|seferleri? iptal|seferler iptal|okullar tatil edildi|egitime (kar )?(engeli|ara)/;
 
+  /* Ulaşım haberi: yalnızca başlığa bakılır. İstanbul'a özgü adlar tek başına yeter; "metro", "sefer" gibi genel sözcükler
+     için başlıkta İstanbul işareti de gerekir (başka şehrin metrosu karışmasın). Tahmindir; yanılabilir. */
+  const ULASIM_IST = /(^| )(marmaray|metrobus|sehir hatlari|iett|ido|vapur|deniz otobusu|metro istanbul)( |$)/;
+  const ULASIM_GENEL = /(^| )(metro|tramvay|funikuler|teleferik|otobus|toplu ulasim|ulasim|sefer\w*|feribot|kopru\w*|tunel\w*|yol\w* kapa\w*)( |$)/;
+  function ulasimHaberiMi(ad, ist) {
+    const s = sade(ad);
+    return ULASIM_IST.test(s) || (!!ist && ULASIM_GENEL.test(s));
+  }
+
   /* Arama motoru başlıkları (hepsi büyük harf, "deprem mi oldu?" gibi) ve çok uzun başlıklar alınmaz. */
   function haberTemiz(ad) {
     const s = String(ad || '').trim();
@@ -395,5 +404,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberOzeti, haberBirlestir };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir };
 })(globalThis);

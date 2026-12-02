@@ -443,6 +443,52 @@
       el('p', { class: 'alt-yazi', style: 'margin-top:10px' }, 'Elle derlenmiş bir listedir; İstanbul’daki her sahne burada değildir.'));
   }
 
+  /* ---------- Ulaşım sekmesi ----------
+     Sefer saatleri, eczane nöbetleri ve ATM konumları uygulamada saklanmaz: bu bilgiler gün, dönem ve özel duruma göre değişir
+     ve eski kalırsa kullanıcıyı yanıltır. Her seferinde resmi sayfa açılır. Canlı olan tek şey, haber akışından süzülen ulaşım başlıklarıdır. */
+  /* Metro İstanbul bağlantıları metro.istanbul menüsünden alındı (2 Aralık 2026). Sefer Tarifeleri sayfasında hat, istasyon ve
+     güzergah seçilir; "Şimdi", "Sonra" ve "İlk ve Son Tren" görünür. Metro, tramvay, füniküler ve teleferik aynı sayfadadır. */
+  const METRO = 'https://www.metro.istanbul';
+  const ULASIM_SAYFALARI = [
+    ['Metro İstanbul', 'Hat ve istasyon seç: sıradaki trenler ile ilk ve son tren saati. Metro, tramvay, füniküler ve teleferik aynı sayfada.', [
+      ['Sefer saatleri', METRO + '/SeferDurumlari/SeferDetaylari'], ['Arızalar', METRO + '/SeferDurumlari/Ariza'],
+      ['Duyurular', METRO + '/Home/Duyurular'], ['Ağ haritası', METRO + '/YolcuHizmetleri/AgHaritalari'],
+      ['Erişilebilirlik', METRO + '/icerik/erişilebilirlik-hizmetleri']]],
+    ['Marmaray', 'TCDD Taşımacılık: Halkalı–Gebze tren saatleri', [['Aç', 'https://www.tcddtasimacilik.gov.tr/']]],
+    ['Şehir Hatları', 'Vapur tarifeleri ve iptal edilen seferler', [['Aç', 'https://sehirhatlari.istanbul/']]]
+  ];
+  const ECZANE_SAYFALARI = [
+    ['İstanbul Eczacı Odası', 'Nöbet çizelgesini hazırlayan kurumun resmi sayfası. İlçe seç ya da konuma izin ver.', [['Aç', 'https://www.istanbuleczaciodasi.org.tr/nobetci-eczane/']]],
+    ['İBB Eczane', 'İlçe ve mahalle seçerek yakındaki eczaneleri listeler, açık olanları gösterir.', [['Aç', 'https://eczane.ibb.istanbul/']]]
+  ];
+
+  function ulasimGorunumu() {
+    const haberler = haberListesi().filter((h) => B.ulasimHaberiMi(h.ad, h.ist)).slice(0, 6);
+    const eski = durum.veri.uretildi && Date.now() - new Date(durum.veri.uretildi) > 6 * 36e5;
+    const kart = ([ad, aciklama, baglar]) => el('li', { class: 'sahne' + (baglar.length > 1 ? ' cok' : '') },
+      el('div', {}, el('strong', {}, ad), el('span', { class: 'alt-yazi' }, aciklama)),
+      el('div', { class: 'baglar' }, baglar.map(([ad_, url]) => dis(ad_, url))));
+    return [
+      el('h2', {}, 'Ulaşım haberleri'),
+      haberler.length
+        ? el('ul', { class: 'gundem-yazilar' }, haberler.map((h) => el('li', {}, dis(h.ad, h.url), el('span', { class: 'alt-yazi' }, `${h.kaynak}, ${haberZamani(h.tarih)}`))))
+        : el('p', { class: 'bos' }, 'Son saatlerde ulaşımla ilgili haber görünmüyor. Bu, aksama olmadığı anlamına gelmez; aşağıdaki resmi sayfalara bak.'),
+      el('p', { class: 'alt-yazi ulasim-not' }, eski
+        ? `Haberler ${new Date(durum.veri.uretildi).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'long' })} tarihinde alındı; daha yeni olabilir. Başlıklar tahminle seçilir.`
+        : 'Başlıklar haber kaynaklarından tahminle seçilir; kaçırılan olabilir.'),
+      el('h2', {}, 'Sefer saatleri'),
+      el('ul', { class: 'liste ulasim-liste' }, ULASIM_SAYFALARI.map(kart)),
+      el('p', { class: 'alt-yazi ulasim-not' }, 'Saatler yaz ve kış tarifesine, hafta sonuna ve özel günlere göre değişir. Yanlış saat vermemek için burada saat tutulmaz; resmi sayfa açılır.'),
+      el('h2', {}, 'Nöbetçi eczane'),
+      el('ul', { class: 'liste ulasim-liste' }, ECZANE_SAYFALARI.map(kart)),
+      el('p', { class: 'alt-yazi ulasim-not' }, 'Liste her gün değişir, bu yüzden burada tutulmaz. Gitmeden önce eczaneyi telefonla doğrula. Acil durumda 112.'),
+      el('h2', {}, 'ATM'),
+      el('ul', { class: 'liste ulasim-liste' }, el('li', { class: 'sahne' },
+        el('div', {}, el('strong', {}, 'Yakınımdaki ATM’ler'), el('span', { class: 'alt-yazi' }, 'Google Haritalar telefonunun konumuna göre açar. Çalışıp çalışmadığını kontrol etmez.')),
+        el('div', { class: 'baglar' }, dis('Haritada ara', haritaAra('ATM')))))
+    ];
+  }
+
   /* ---------- bugün: manzara, öneri, gündem kartı ---------- */
   const kucukHarf = (x) => String(x || '').toLocaleLowerCase('tr');
   const havaTaze = (h) => !!h && (ONIZLEME || durum.veri.ornek || Date.now() - new Date(h.zaman) < 3 * 36e5);
@@ -1535,7 +1581,7 @@
     muzikCiz();
     $('gundem').hidden = durum.sekme !== 'gundem';
     if (durum.sekme === 'gundem') { gundemCiz(); haberleriGorduSay(); }
-    const gorunum = durum.sekme === 'mekanlar' ? mekanGorunumu() : ['gundem', 'spotify'].includes(durum.sekme) ? [] : etkinlikGorunumu();
+    const gorunum = durum.sekme === 'mekanlar' ? mekanGorunumu() : durum.sekme === 'ulasim' ? ulasimGorunumu() : ['gundem', 'spotify'].includes(durum.sekme) ? [] : etkinlikGorunumu();
     $('ana').replaceChildren(...gorunum.flat(Infinity).filter(Boolean));
     sonuclariCiz();
     kayitSayisi();

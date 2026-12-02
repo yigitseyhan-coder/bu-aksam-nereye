@@ -489,3 +489,12 @@ test('haber özeti: Diken ve Medyascope açıklamaları (ilk paragraf özet, art
   assert.equal(B.haberOzeti(medya, 'Donald Trump başlık'), 'Donald Trump, Türkiye’nin S-400 hava savunma sistemlerinden vazgeçmeyi kabul ettiğini söyledi.');
   assert.equal(B.haberOzeti('<p>Kısa</p><p>The post x appeared first on Diken.</p>', 'x'), null);
 });
+
+test('ulaşım haberi: İstanbul adları tek başına, genel sözcükler İstanbul işaretiyle', () => {
+  assert.equal(B.ulasimHaberiMi('Marmaray seferleri gece 02.00’ye kadar uzatıldı', false), true);
+  assert.equal(B.ulasimHaberiMi('Şehir Hatları vapur seferleri iptal edildi', true), true);
+  assert.equal(B.ulasimHaberiMi('Kadıköy’de metro hattında arıza', true), true);
+  assert.equal(B.ulasimHaberiMi('Ankara’da metro seferleri aksadı', false), false);
+  assert.equal(B.ulasimHaberiMi('Galatasaray maçı için ek sefer', false), false);
+  assert.equal(B.ulasimHaberiMi('Dolar güne yükselişle başladı', true), false);
+});

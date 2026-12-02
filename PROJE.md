@@ -67,3 +67,5 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 - Rastgele seçilen 10 etkinliğin tarih, mekân ve bilet bağlantısı kaynak sayfasıyla uyuşuyor.
 - Çocuk etkinliği görünmüyor.
 - Depoda hiçbir anahtar yok.
+
+- Ulaşım sekmesi (2 Aralık 2026): canlı ulaşım haberleri + resmi sayfa bağlantıları (metro, Marmaray, Şehir Hatları, nöbetçi eczane, ATM araması). Saat ve eczane listesi bilerek saklanmıyor.
