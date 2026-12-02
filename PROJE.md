@@ -69,3 +69,4 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 - Depoda hiçbir anahtar yok.
 
 - Ulaşım sekmesi (2 Aralık 2026): canlı ulaşım haberleri + resmi sayfa bağlantıları (metro, Marmaray, Şehir Hatları, nöbetçi eczane, ATM araması). Saat ve eczane listesi bilerek saklanmıyor.
+- Kayıt değişiklik uyarısı, bilet hatırlatıcısı, "yakınıma haber ver" ve mekân erişimi araması (2 Aralık 2026). Uyarı yalnızca güvenilir veride verilir; erişim bilgisi saklanmaz, arama bağlantısı açılır.

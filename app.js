@@ -57,6 +57,8 @@
     favori: new Set(depo.al('favori', [])),
     /* Kaydedilen etkinliğin özeti: etkinlik listeden düşse de "Kaydettiklerim"de durur. */
     kayitli: depo.al('kayitli', {}),
+    /* Değişiklik uyarısı "anladım" denilen kayıtlar: kayıt kimliği -> uyarı metni. */
+    degisiklikOnay: depo.al('degisiklikOnay', {}),
     zevk: depo.al('zevk', {}),
     gidilen: depo.al('gidilen', []),
     sanatcilar: [].concat(depo.al('sanatcilar', [])).filter((s) => typeof s?.ad === 'string'),
@@ -252,10 +254,33 @@
       .sort((a, b) => new Date(a.baslangic) - new Date(b.baslangic));
   }
 
+  /* Kaydedilen etkinliğin kaynaktaki durumu. Karar lib.js'tedir; burada yalnızca "anladım" denenler elenir. */
+  const degisiklikYazisi = (d) => d.tur === 'saat' ? `Saati değişmiş görünüyor: ${d.eski} yerine ${d.yeni}.`
+    : d.tur === 'tarih' ? `Tarihi değişmiş görünüyor: ${uzunGun(d.yeniGun)} için listede.`
+      : 'Artık listede görünmüyor. İptal edilmiş ya da listeden kalkmış olabilir.';
+  function degisiklikler() {
+    const v = durum.veri;
+    if (!v || v.ornek || ONIZLEME) return [];
+    return Object.values(durum.kayitli).map((k) => ({ k, d: B.kayitDegisikligi(k, v.etkinlikler, v.kaynaklar, v.uretildi, Date.now()) }))
+      .filter((x) => x.d).map((x) => ({ ...x, yazi: degisiklikYazisi(x.d) })).filter((x) => durum.degisiklikOnay[x.k.id] !== x.yazi)
+      .sort((a, b) => new Date(a.k.baslangic) - new Date(b.k.baslangic));
+  }
+  const degisiklikOnayla = (x, sonra) => { durum.degisiklikOnay[x.k.id] = x.yazi; depo.yaz('degisiklikOnay', durum.degisiklikOnay); sonra(); };
+  function degisiklikSerit() {
+    const x = degisiklikler()[0];
+    if (!x) return null;
+    return el('div', { class: 'acil', role: 'status' },
+      el('div', {}, el('b', {}, 'Kaydettiğin etkinlik'), ' ', `${x.k.ad}: ${x.yazi}`,
+        el('small', {}, 'Liste her etkinliği kapsamaz; bilet sitesinden ya da mekândan doğrula. '),
+        el('button', { type: 'button', class: 'metin-dugme', onclick: () => kayitAc() }, 'Kaydettiklerim')),
+      el('button', { type: 'button', 'aria-label': 'Anladım, uyarıyı kapat', onclick: () => degisiklikOnayla(x, ciz) }, '×'));
+  }
+
   function kayitSayisi() {
     const n = durum.veri ? kaydedilenler().length : 0;
-    $('kayit-sayi').textContent = n; $('kayit-sayi').hidden = !n;
-    $('kayit-ac').setAttribute('aria-label', n ? `Kaydettiklerim, ${n} etkinlik` : 'Kaydettiklerim');
+    const uyari = degisiklikler().length;
+    $('kayit-sayi').textContent = n; $('kayit-sayi').hidden = !n; $('kayit-sayi').classList.toggle('uyari', uyari > 0);
+    $('kayit-ac').setAttribute('aria-label', n ? `Kaydettiklerim, ${n} etkinlik${uyari ? `, ${uyari} etkinlikte değişiklik olabilir` : ''}` : 'Kaydettiklerim');
   }
 
   /* Kalp satırlarda ve ayrıntıda bulunur; hepsi birlikte değişir. */
@@ -282,7 +307,10 @@
     const liste = kaydedilenler(), bugun = B.gun(Date.now());
     const iphone = /iP(hone|ad|od)/.test(navigator.userAgent);
     const simgeden = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    const degisenler = degisiklikler();
     pencereAc('Kaydettiklerim',
+      degisenler.map((x) => el('div', { class: 'durum degisiklik' }, el('b', {}, x.k.ad), el('p', {}, x.yazi + ' Bilet sitesinden ya da mekândan doğrula.'),
+        el('div', { class: 'sira' }, dugme('Anladım', () => degisiklikOnayla(x, () => { kayitSayisi(); kayitAc(); }), 'hayalet')))),
       liste.length ? [
         el('ul', { class: 'liste' }, liste.map((e) => { const suruyor = B.gun(e.baslangic) < bugun; return satir(e, suruyor, null, suruyor ? null : gunKisa(B.gun(e.baslangic)), kayitAc); })),
         el('div', { class: 'sira' }, dugme(liste.length > 1 ? 'Hepsini telefon takvimine ekle' : 'Telefon takvimine ekle',
@@ -1178,9 +1206,36 @@
         `SUMMARY:${k(e.ad)}`, `LOCATION:${k(tamAdres(e.mekan))}`, e.url ? `URL:${e.url}` : null, 'END:VEVENT'];
     };
     const metin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', ...liste.flatMap(olay), 'END:VCALENDAR'].filter(Boolean).join('\r\n');
-    const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: liste.length > 1 ? 'kaydettiklerim.ics' : 'etkinlik.ics' });
+    icsDosya(metin, liste.length > 1 ? 'kaydettiklerim.ics' : 'etkinlik.ics');
+  }
+  function icsDosya(metin, ad) {
+    const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: ad });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  /* Bilet için hatırlatıcı: kullanıcı gün ve saat seçer, telefon takvimine uyarılı kısa bir olay eklenir. */
+  function hatirlatAc(e) {
+    const bugun = B.gun(Date.now()), olay = B.gun(e.baslangic);
+    const gunGirdi = el('input', { type: 'date', id: 'h-gun', value: B.gunEkle(bugun, 1) <= olay ? B.gunEkle(bugun, 1) : bugun, min: bugun, max: olay });
+    const saatGirdi = el('input', { type: 'time', id: 'h-saat', value: '12:00' });
+    const sonuc = el('p', { class: 'alt-yazi', role: 'status' });
+    pencereAc('Bilet almayı hatırlat', el('p', {}, e.ad),
+      el('label', { for: 'h-gun' }, 'Gün'), gunGirdi, el('label', { for: 'h-saat' }, 'Saat'), saatGirdi,
+      el('div', { class: 'sira' }, dugme('Telefon takvimine ekle', () => {
+        const metin = gunGirdi.value >= bugun && gunGirdi.value <= olay ? B.hatirlatmaIcs(e, gunGirdi.value, saatGirdi.value, Date.now()) : null;
+        if (!metin) { sonuc.textContent = `${uzunGun(bugun)} ile ${uzunGun(olay)} arasında bir gün ve saat seç.`; return; }
+        icsDosya(metin, 'bilet-hatirlatma.ics');
+        sonuc.textContent = ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası hazırlandı; açınca hatırlatma eklenir.';
+      }, 'ana genis')), sonuc,
+      el('p', { class: 'alt-yazi' }, 'Satın almadan önce biletin iade ve hizmet bedeli koşullarını oku.'));
+  }
+
+  /* "Eve dönüyorum" mesajı: telefonun paylaşım menüsü ya da WhatsApp açılır; konum gönderilmez, yalnızca mekân bağlantısı. */
+  function donusMesaji(e) {
+    const metin = ['Etkinlik bitti, eve dönüyorum.', e.ad, yerYazi(e.mekan), 'Haritada: ' + haritaAra(tamAdres(e.mekan))].filter(Boolean).join('\n');
+    if (navigator.share) navigator.share({ text: metin }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(metin), '_blank', 'noopener');
   }
 
   function paylasMetni(e) {
@@ -1201,15 +1256,18 @@
     return el('div', { class: 'uygulamalar' },
       grup('Birlikte gidelim', dugme('Davet kartı hazırla', () => davetAc(e)),
         dis('WhatsApp’tan yaz', 'https://wa.me/?text=' + encodeURIComponent(paylasMetni(e)), 'dugme')),
-      grup('Takvime ekle', dis('Google Takvim', takvimUrl(e), 'dugme'), dugme('Telefon takvimi', () => { icsIndir(e); ipucu(ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası indirildi.'); })),
+      grup('Takvime ekle', dis('Google Takvim', takvimUrl(e), 'dugme'), dugme('Telefon takvimi', () => { icsIndir(e); ipucu(ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası indirildi.'); }),
+        e.ucretsiz !== true && B.gun(e.baslangic) > B.gun(Date.now()) ? dugme('Bilet için hatırlat', () => hatirlatAc(e)) : null),
       yerVar ? grup('Yol tarifi', dis('Google Haritalar', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', destination: tamAdres(m) }), 'dugme'),
         dis('Apple Haritalar', 'https://maps.apple.com/?' + new URLSearchParams({ daddr: hedef }), 'dugme')) : null,
       yerVar ? grup('Eve dönüş', dis('Buradan eve (toplu taşıma)', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: tamAdres(m), travelmode: 'transit' }), 'dugme'),
+        dugme('Yakınıma haber ver', () => donusMesaji(e)),
         e.saatVar && Number(B.saat(e.baslangic).slice(0, 2)) >= 19 ? dis('Son sefer saatleri', 'https://www.google.com/search?q=' + encodeURIComponent('İstanbul gece metro marmaray vapur son sefer saati'), 'dugme') : null) : null,
       e.kategori === 'Konser' || sanatci ? grup('Önce dinle', dis(sanatci ? `Spotify’da ${sanatci.ad}` : 'Spotify’da ara',
         spotifyAra(sanatci ? sanatci.ad : konu), 'dugme'),
         spOge ? dugme('Burada dinle', () => oynatici.replaceChildren(...(oynatici.childElementCount ? [] : [spotifyGomme(spOge, sanatci.ad + ' (Spotify)')])), 'hayalet') : null) : null,
       spOge ? oynatici : null,
+      yerVar && m.ad ? grup('Mekân erişimi', dis('Erişim bilgisini ara', 'https://www.google.com/search?q=' + encodeURIComponent(`${m.ad} ${m.ilce || ''} engelli erişimi asansör rampa`), 'dugme')) : null,
       e.kategori === 'Film' ? grup('Filme bak', dis('Letterboxd’da ara', 'https://letterboxd.com/search/' + encodeURIComponent(konu) + '/', 'dugme')) : null);
   }
 
@@ -1221,7 +1279,7 @@
     const alan = (u) => new URL(u).hostname.replace(/^www\./, '');
     const ucretsiz = e.ucretsiz === true;
     if (bilet) return el('div', { class: 'bilet' }, dis(ucretsiz ? 'Kayıt sayfasını aç' : 'Bilet al', bilet, 'dugme ana genis'),
-      el('p', { class: 'alt-yazi' }, `${alan(bilet)} açılır. ${ucretsiz ? 'Ayrıntıları' : 'Fiyatı ve yer durumunu'} orada gör.`),
+      el('p', { class: 'alt-yazi' }, `${alan(bilet)} açılır. ${ucretsiz ? 'Ayrıntıları orada gör.' : 'Fiyatı ve yer durumunu orada gör; satın almadan önce iade ve hizmet bedeli koşullarını oku.'}`),
       sayfa && sayfa !== bilet ? el('div', { class: 'sira' }, dis('Etkinlik sayfası', sayfa, 'dugme')) : null);
     const yerEksik = !(m.ad || m.ilce || m.semt);
     const yerAra = yerEksik ? dis('Salon ve fiyatı ara', 'https://www.google.com/search?q=' + encodeURIComponent(`${B.aramaAdi(e.ad)} İstanbul ${uzunGun(B.gun(e.baslangic))} bilet salon`), 'dugme') : null;
@@ -1576,7 +1634,7 @@
   function ciz() {
     const odak = document.activeElement?.id;
     document.querySelectorAll('[data-sekme]').forEach((b) => b.dataset.sekme === durum.sekme ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    $('karsilama').replaceChildren(...[acilSerit(), ...(durum.sekme === 'bugun' ? [manzaraKarti(), oneriBolumu()] : [])].filter(Boolean));
+    $('karsilama').replaceChildren(...[acilSerit(), degisiklikSerit(), ...(durum.sekme === 'bugun' ? [manzaraKarti(), oneriBolumu()] : [])].filter(Boolean));
     calmaCiz();
     muzikCiz();
     $('gundem').hidden = durum.sekme !== 'gundem';

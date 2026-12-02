@@ -202,6 +202,49 @@
   ];
   const ACIL_DESEN = /(\d+ \d+ buyuklugunde|siddetinde) deprem|deprem (meydana geldi|oldu)( |$)|tsunami|(sari|turuncu|kirmizi) kod|seferleri? iptal|seferler iptal|okullar tatil edildi|egitime (kar )?(engeli|ara)/;
 
+  /* ---------- kaydedilen etkinlikte değişiklik ----------
+     Kayıt, kaydedildiği andaki özetle karşılaştırılır. "yok" yalnızca güvenilir durumda söylenir: kaynak sorunsuz ve taze çalışmış,
+     liste o güne kadar uzanıyor. Aksi hâlde sessiz kalınır; yanlış "iptal" uyarısı vermektense uyarı vermemek yeğdir. */
+  function kayitDegisikligi(k, etkinlikler, kaynaklar, uretildi, simdi) {
+    if (!k || !Array.isArray(etkinlikler) || !k.baslangic) return null;
+    const bugun = gun(simdi), kGun = gun(k.baslangic);
+    if (kGun < bugun) return null;
+    const anahtar = (e) => sade(e.ad) + '|' + gun(e.baslangic);
+    const bulunan = etkinlikler.find((e) => (e.idler || [e.id]).includes(k.id) || anahtar(e) === anahtar(k));
+    if (bulunan) {
+      if (k.secim) return null;
+      const seanslar = bulunan.seanslar || [bulunan];
+      if (!seanslar.some((x) => gun(x.baslangic) === kGun)) return { tur: 'tarih', yeniGun: gun(bulunan.baslangic) };
+      if (k.saatVar && !seanslar.some((x) => gun(x.baslangic) === kGun && (!x.saatVar || saat(x.baslangic) === saat(k.baslangic)))) {
+        const ilk = seanslar.find((x) => gun(x.baslangic) === kGun);
+        return { tur: 'saat', eski: saat(k.baslangic), yeni: saat(ilk.baslangic) };
+      }
+      return null;
+    }
+    const ad = sade(k.ad);
+    const baska = etkinlikler.find((e) => sade(e.ad) === ad && gun(e.baslangic) >= bugun && gun(e.baslangic) !== kGun);
+    if (baska) return { tur: 'tarih', yeniGun: gun(baska.baslangic) };
+    const satirlar = (kaynaklar || []).filter((x) => k.kaynak && x.ad.startsWith(k.kaynak));
+    if (!satirlar.length || satirlar.some((x) => x.durum !== 'tamam')) return null;
+    if (!uretildi || simdi - new Date(uretildi) > 12 * 36e5) return null;
+    const ayni = etkinlikler.filter((e) => (e.kaynaklar || [e.kaynak]).includes(k.kaynak));
+    const ufuk = ayni.reduce((a, e) => (gun(e.baslangic) > a ? gun(e.baslangic) : a), '');
+    return ufuk > kGun ? { tur: 'yok' } : null;
+  }
+
+  /* Bilet alma hatırlatıcısı için .ics: tek bir kısa olay, hatırlatma tam başlangıçta çalar. Saat İstanbul saatidir. */
+  function hatirlatmaIcs(e, gunYazi, saatYazi, simdi) {
+    const z = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const k = (x) => String(x || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+    const bas = new Date(`${gunYazi}T${saatYazi}:00+03:00`);
+    if (Number.isNaN(+bas)) return null;
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', 'BEGIN:VEVENT', `UID:bilet-${e.id}@bu-aksam-nereye`,
+      `DTSTAMP:${z(simdi)}`, `DTSTART:${z(bas)}`, `DTEND:${z(+bas + 15 * 6e4)}`, `SUMMARY:${k('Bilet al: ' + e.ad)}`,
+      e.url || e.biletUrl ? `URL:${guvenliUrl(e.url || e.biletUrl) || ''}` : null,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${k('Bilet al: ' + e.ad)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
+      .filter((x) => x && x !== 'URL:').join('\r\n');
+  }
+
   /* Ulaşım haberi: yalnızca başlığa bakılır. İstanbul'a özgü adlar tek başına yeter; "metro", "sefer" gibi genel sözcükler
      için başlıkta İstanbul işareti de gerekir (başka şehrin metrosu karışmasın). Tahmindir; yanılabilir. */
   const ULASIM_IST = /(^| )(marmaray|metrobus|sehir hatlari|iett|ido|vapur|deniz otobusu|metro istanbul)( |$)/;
@@ -404,5 +447,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir, kayitDegisikligi, hatirlatmaIcs };
 })(globalThis);

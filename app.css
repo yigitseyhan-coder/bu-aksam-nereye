@@ -396,3 +396,7 @@ dialog .liste { clear: both; }
 .ulasim-liste .sahne { align-items: flex-start; }
 .sahne.cok { flex-direction: column; align-items: flex-start; }
 .sahne.cok .baglar { flex-wrap: wrap; }
+#kayit-sayi.uyari { background: var(--vurgu); }
+.degisiklik { border-left: 4px solid var(--vurgu); margin-bottom: 10px; }
+.degisiklik p { margin: 4px 0; }
+.acil .metin-dugme { color: inherit; text-decoration: underline; padding: 8px 0; }

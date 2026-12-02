@@ -230,3 +230,13 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 - Ticketmaster kayıtlarında semt bilgisi yok.
 - Ortak liste anlık eşitlenmez; "Listeyi gönder" ile bağlantı paylaşılır.
 - Listemizdeki mekânların kapanıp kapanmadığı otomatik kontrol edilmez (canlı Google aramasında kapalılar gizlenir).
+
+## Kaydedilen etkinlikte değişiklik uyarısı
+Kaydettiğin etkinlik, her veri yenilemesinde kaydedildiği andaki özetle karşılaştırılır (`kayitDegisikligi`, `lib.js`). Saat ya da tarih değişmişse veya etkinlik listeden düşmüşse karşılama alanında bir şerit çıkar, kalp düğmesindeki rozet vurgulanır ve "Kaydettiklerim" penceresinin başında not görünür. "Anladım" uyarıyı o metin için kapatır.
+"Listeden düştü" yalnızca güvenli durumda söylenir: kaynak sorunsuz ve son 12 saatte yenilenmiş olmalı, liste o güne kadar uzanmalı ve örnek veri olmamalı. Aksi hâlde uyarı verilmez. Metin "iptal edildi" demez; "iptal ya da listeden kalkmış olabilir, bilet sitesinden doğrula" der.
+
+## Etkinlik ayrıntısındaki yeni düğmeler
+- **Bilet için hatırlat**: gün ve saat seçilir, telefon takvimine uyarılı kısa bir olay eklenir (`hatirlatmaIcs`). Ücretli ve gelecekteki etkinliklerde görünür.
+- **Yakınıma haber ver**: "eve dönüyorum" mesajı hazırlar (paylaşım menüsü ya da WhatsApp). Konum gönderilmez; yalnızca mekânın harita bağlantısı eklenir.
+- **Mekân erişimi**: mekân için erişim (asansör, rampa) araması açar. Veri saklanmaz, doğrulanmamış bilgi gösterilmez.
+- Bilet bölümünde iade ve hizmet bedeli koşullarını okuma hatırlatması.

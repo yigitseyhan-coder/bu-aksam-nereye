@@ -498,3 +498,31 @@ test('ulaşım haberi: İstanbul adları tek başına, genel sözcükler İstanb
   assert.equal(B.ulasimHaberiMi('Galatasaray maçı için ek sefer', false), false);
   assert.equal(B.ulasimHaberiMi('Dolar güne yükselişle başladı', true), false);
 });
+
+test('kaydedilen etkinlik: saat, tarih ve listeden düşme yalnızca güvenilir durumda söylenir', () => {
+  const simdi = new Date('2026-12-02T15:00:00Z').getTime();
+  const e = (id, ad, baslangic, ek = {}) => ({ id, ad, baslangic, saatVar: true, kaynak: 'Etkinlik.io', kaynaklar: ['Etkinlik.io'], ...ek });
+  const k = e('eio-1', 'Ragıb Narin', '2026-12-05T21:00:00+03:00');
+  const tamam = [{ ad: 'Etkinlik.io RSS', durum: 'tamam', adet: 3 }], taze = new Date(simdi - 36e5).toISOString();
+  const ufukta = e('eio-9', 'Başka', '2026-12-09T20:00:00+03:00');
+  const D = (liste, kaynaklar = tamam, uretildi = taze, kayit = k) => B.kayitDegisikligi(kayit, liste, kaynaklar, uretildi, simdi);
+  assert.equal(D([k, ufukta]), null);
+  assert.deepEqual(D([e('eio-1', 'Ragıb Narin', '2026-12-05T20:00:00+03:00'), ufukta]), { tur: 'saat', eski: '21:00', yeni: '20:00' });
+  assert.equal(D([e('eio-1', 'Ragıb Narin', '2026-12-05T20:00:00+03:00', { seanslar: [{ baslangic: '2026-12-05T20:00:00+03:00', saatVar: true }, { baslangic: '2026-12-05T21:00:00+03:00', saatVar: true }] }), ufukta]), null);
+  assert.deepEqual(D([e('eio-1', 'Ragıb Narin', '2026-12-06T21:00:00+03:00'), ufukta]), { tur: 'tarih', yeniGun: '2026-12-06' });
+  assert.deepEqual(D([e('eio-2', 'Ragıb Narin', '2026-12-07T21:00:00+03:00'), ufukta]), { tur: 'tarih', yeniGun: '2026-12-07' });
+  assert.deepEqual(D([ufukta]), { tur: 'yok' });
+  assert.equal(D([ufukta], [{ ad: 'Etkinlik.io RSS', durum: 'hata', adet: 0 }]), null);
+  assert.equal(D([ufukta], tamam, new Date(simdi - 20 * 36e5).toISOString()), null);
+  assert.equal(D([e('eio-9', 'Başka', '2026-12-05T20:00:00+03:00')]), null);
+  assert.deepEqual(D([ufukta], tamam, taze, { ...k, secim: true }), { tur: 'yok' });
+  assert.equal(D([k, ufukta], tamam, taze, { ...k, secim: true, baslangic: '2026-12-05T22:00:00+03:00' }), null);
+  assert.equal(D([ufukta], tamam, taze, { ...k, baslangic: '2026-12-01T21:00:00+03:00' }), null);
+});
+
+test('bilet hatırlatıcısı .ics: İstanbul saati UTC’ye çevrilir, hatırlatma başlangıçta çalar', () => {
+  const m = B.hatirlatmaIcs({ id: 'eio-1', ad: 'Ragıb Narin, canlı', url: 'https://example.com/a' }, '2026-12-03', '12:00', Date.UTC(2026, 11, 2));
+  assert.ok(m.includes('DTSTART:20261203T090000Z') && m.includes('TRIGGER:PT0M') && m.includes('SUMMARY:Bilet al: Ragıb Narin\\, canlı') && m.includes('URL:https://example.com/a'));
+  assert.equal(B.hatirlatmaIcs({ id: 'x', ad: 'A' }, 'yanlış', '12:00', 0), null);
+  assert.ok(!B.hatirlatmaIcs({ id: 'x', ad: 'A', url: 'javascript:alert(1)' }, '2026-12-03', '12:00', 0).includes('javascript'));
+});
