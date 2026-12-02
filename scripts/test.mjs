@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import '../lib.js';
-import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla, gundemSesiAyikla, gundemYazilariAyikla, canliHaberAyikla } from './fetch-events.mjs';
+import { calistir, tmDonustur, etkinlikDonustur, rssAyikla, mekanHaberAyikla, gundemSesiAyikla, gundemYazilariAyikla, canliHaberAyikla, haberAyikla, HABER_AKISLARI } from './fetch-events.mjs';
 import { bildirimHazirla, gonder } from './bildir.mjs';
 
 const B = globalThis.BAN;
@@ -414,4 +414,37 @@ test('derleme hediye listesini yalnızca dist içine yazar', async () => {
   }
   assert.equal(await readFile(new URL('config.js', kok), 'utf8'), once);
   await rm(kopya, { recursive: true, force: true });
+});
+
+test('haber başlıkları: temizlik, etiket, birleştirme', () => {
+  assert.equal(B.haberTemiz('YARIN OKULLAR TATİL Mİ 3 ARALIK PERŞEMBE?'), false);
+  assert.equal(B.haberTemiz('Son dakika deprem mi oldu? Az önce deprem nerede oldu?'), false);
+  assert.equal(B.haberTemiz('Bakan Fidan NATO toplantısına katılacak'), true);
+  assert.equal(B.haberTemiz('x'.repeat(151)), false);
+  assert.deepEqual(B.haberEtiketle('İstanbul için soğuk hava ve poyraz uyarısı'), { kat: 'Türkiye', ist: true, acil: false });
+  assert.equal(B.haberEtiketle('19 il için sarı kod! Sağanak yağmur, kar ve fırtına var').acil, true);
+  assert.equal(B.haberEtiketle('Kadıköy’de vapur seferleri iptal edildi').acil, true);
+  assert.equal(B.haberEtiketle('Fatih Terim açıklama yaptı').ist, false);
+  assert.equal(B.haberEtiketle('Galatasaray maçı sonrası transfer iddiası').kat, 'Spor');
+  assert.equal(B.haberEtiketle('Dolar ve borsa güne nasıl başladı').kat, 'Ekonomi');
+  assert.equal(B.haberEtiketle('Yeni sergi bu hafta açılıyor').kat, 'Kültür-sanat');
+  assert.equal(B.haberEtiketle('Trump ve Putin görüştü').kat, 'Dünya');
+  const simdi = '2026-12-02T12:00:00.000Z', h = (ad, url, tarih, kaynak) => ({ ad, url, tarih, kaynak });
+  const r = B.haberBirlestir([
+    h('Aynı haber', 'https://a.example/1', '2026-12-02T11:00:00.000Z', 'A'),
+    h('Aynı haber', 'https://b.example/2', '2026-12-02T10:00:00.000Z', 'B'),
+    h('Çok eski', 'https://a.example/3', '2026-11-30T11:00:00.000Z', 'A'),
+    h('Gelecekte', 'https://a.example/4', '2026-12-02T20:00:00.000Z', 'A'),
+    h('Yeni', 'https://b.example/5', '2026-12-02T11:30:00.000Z', 'B')], simdi);
+  assert.deepEqual(r.map((x) => x.ad), ['Yeni', 'Aynı haber']);
+  const cok = Array.from({ length: 20 }, (_, i) => h('Haber ' + i, 'https://a.example/' + i, `2026-12-02T11:${String(10 + i).padStart(2, '0')}:00.000Z`, 'A'));
+  assert.equal(B.haberBirlestir(cok, simdi).length, 12);
+});
+
+test('haber akışı: yalnızca kendi alan adına giden bağlantılar, etiketli', () => {
+  const m = (ad, link) => `<item><title><![CDATA[${ad}]]></title><link>${link}</link><pubDate>Wed, 02 Dec 2026 10:00:00 +0300</pubDate></item>`;
+  const trt = HABER_AKISLARI.find((a) => a.ad === 'TRT Haber');
+  const r = haberAyikla(m('İstanbul için soğuk hava ve poyraz uyarısı', 'https://www.trthaber.com/haber/gundem/x-1.html') + m('Dış bağlantı', 'https://baska.example/x') + m('http bağlantı', 'http://www.trthaber.com/y') + m('BÜYÜK HARFLİ BAŞLIK TAMAMEN BÜYÜK', 'https://www.trthaber.com/z'), trt.ad, trt.alan);
+  assert.deepEqual(r.map((x) => [x.ad, x.kaynak, x.ist]), [['İstanbul için soğuk hava ve poyraz uyarısı', 'TRT Haber', true]]);
+  assert.equal(HABER_AKISLARI.length, 5);
 });

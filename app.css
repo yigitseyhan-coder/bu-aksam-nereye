@@ -365,3 +365,13 @@ dialog #ipucu { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
 /* "Kapat" yüzerken pencere içindeki liste daralmasın. */
 dialog .liste { clear: both; }
 @media (max-width: 340px) { .ust { gap: 6px; } .ust-dugmeler { gap: 4px; } .ust .yuvarlak { width: 40px; height: 40px; } h1 { font-size: 1.15rem; } }
+
+/* Acil uyarı şeridi ve haber ayarı */
+.acil { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--vurgu); color: var(--vurgu-yazi); }
+.acil > div { flex: 1; min-width: 0; line-height: 1.35; }
+.acil a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.acil small { display: block; margin-top: 4px; opacity: .85; font-size: .8rem; }
+.acil button { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; }
+.secenekler { display: grid; gap: 6px; margin: 10px 0; }
+.secenek { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.secenek input { width: 22px; height: 22px; accent-color: var(--vurgu); }

@@ -242,19 +242,26 @@ export function gundemYazilariAyikla(xml) {
     .filter((o) => !gorulen.has(o.ad) && gorulen.add(o.ad)).slice(0, 3);
 }
 
-/* Son haberler: bianet'in RSS akışı. Yalnızca başlık, bağlantı ve tarih alınır. */
+/* Son dakika: haber sitelerinin açık RSS akışları. Yalnızca başlık, tarih ve bağlantı alınır; haber kaynağın kendi sitesinde açılır. */
 const BIANET = 'https://bianet.org/rss/bianet';
-export function canliHaberAyikla(xml) {
+export const HABER_AKISLARI = [
+  { ad: 'TRT Haber', adres: 'https://www.trthaber.com/sondakika.rss', alan: 'trthaber.com' },
+  { ad: 'AA', adres: 'https://www.aa.com.tr/tr/rss/default?cat=guncel', alan: 'aa.com.tr' },
+  { ad: 'CNN Türk', adres: 'https://www.cnnturk.com/feed/rss/all/news', alan: 'cnnturk.com' },
+  { ad: 'Habertürk', adres: 'https://www.haberturk.com/rss', alan: 'haberturk.com' },
+  { ad: 'bianet', adres: BIANET, alan: 'bianet.org' }
+];
+/* Bağlantı yalnızca akışın kendi alan adına (ya da alt alan adına) gidebilir. */
+const alanUygun = (url, alan) => { const h = new URL(url).hostname; return h === alan || h === 'www.' + alan || h.endsWith('.' + alan); };
+export function haberAyikla(xml, kaynak, alan) {
   const gorulen = new Set();
-  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad, url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak: 'bianet' }))
-    .filter((o) => o.url?.startsWith('https://bianet.org/')).sort((a, b) => b.tarih.localeCompare(a.tarih))
-    .filter((o) => !gorulen.has(o.url) && gorulen.add(o.url)).slice(0, 6);
+  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad.trim(), url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak }))
+    .filter((o) => o.url?.startsWith('https://') && alanUygun(o.url, alan) && B.haberTemiz(o.ad))
+    .sort((a, b) => b.tarih.localeCompare(a.tarih))
+    .filter((o) => !gorulen.has(o.url) && gorulen.add(o.url))
+    .map((o) => ({ ...o, ...B.haberEtiketle(o.ad) }));
 }
-async function canliHaberler() {
-  const liste = canliHaberAyikla(await iste(BIANET, { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin'));
-  if (!liste.length) throw new Error('bianet: haber alınamadı');
-  return liste;
-}
+export const canliHaberAyikla = (xml) => haberAyikla(xml, 'bianet', 'bianet.org').slice(0, 6);
 
 /* Hava: Open-Meteo (anahtarsız, ticari olmayan kullanım, CC BY 4.0). Yer config.js ile aynıdır. */
 const KADIKOY = { lat: 40.9903, lng: 29.0275 };
@@ -337,7 +344,16 @@ export async function calistir(env = process.env, { tani = false, kok = KOK, ara
   }
   const haberler = await dene('Oggusto', env.MEKAN_HABER !== 'kapali', mekanHaberleri, []);
   const aposto = await dene('Aposto', env.GUNDEM !== 'kapali', gundem, null);
-  const canli = await dene('bianet', env.GUNDEM !== 'kapali', canliHaberler, []);
+  /* Bir akış bozulursa diğerleri çalışmaya devam eder. */
+  const haberListeleri = [];
+  for (const a of HABER_AKISLARI) {
+    haberListeleri.push(await dene(a.ad, env.GUNDEM !== 'kapali', async () => {
+      const l = haberAyikla(await iste(a.adres, { Accept: 'application/rss+xml, application/xml', 'User-Agent': 'bu-aksam-nereye/1.0 (kisisel uygulama)' }, 2, 'metin'), a.ad, a.alan);
+      if (!l.length) throw new Error(`${a.ad}: haber alınamadı`);
+      return l;
+    }, []));
+  }
+  const canli = B.haberBirlestir(haberListeleri.flat());
   const gundemi = aposto || canli.length ? { ses: null, yazilar: [], ...aposto, canli } : null;
   const hava = await dene('Open-Meteo', env.HAVA !== 'kapali', havaDurumu, null);
   const filmler = await dene('TMDB', env.TMDB_TOKEN, () => tmdb(env.TMDB_TOKEN), []);

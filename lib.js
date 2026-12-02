@@ -191,6 +191,45 @@
     catch { return null; }
   }
 
+  /* ---------- haber başlıkları ----------
+     Yalnızca başlığa bakılır; kategori ve "İstanbul" etiketi tahmindir. */
+  const IST_KELIME = /(^| )(istanbul|kadikoy|besiktas|sisli|uskudar|beyoglu|sariyer|bakirkoy|atasehir|maltepe|kartal|pendik|umraniye|beykoz|esenyurt|beylikduzu|avcilar|zeytinburnu|kagithane|eyupsultan|bagcilar|bahcelievler|sultanbeyli|sancaktepe|sultangazi|tuzla|silivri|buyukcekmece|kucukcekmece|basaksehir|marmaray|metrobus|ibb|vapur|sehir hatlari|bogaz)( |$)/;
+  const KAT_DESEN = [
+    ['Spor', /(^| )(mac|maci|macin|gol|super lig|galatasaray|fenerbahce|trabzonspor|transfer|basketbol|voleybol|nba|euroleague|milli takim|sampiyonlar ligi|teknik direktor|futbol|formula 1|tenis)( |$)/],
+    ['Ekonomi', /(^| )(dolar|euro|borsa|bist|faiz|enflasyon|altin|merkez bankasi|tcmb|zam|zamli|ihracat|ithalat|buyume|akaryakit|benzin|motorin|maas|asgari ucret|vergi|spk|ekonomi)( |$)/],
+    ['Kültür-sanat', /(^| )(sergi|film|sinema|konser|tiyatro|festival|kitap|muze|oscar|dizi|sanatci|yonetmen|album|sarki|opera|bale|edebiyat|roman|aktor|aktris|bienal|galeri)\w*/],
+    ['Dünya', /(^| )(abd|ab|bm|rusya|ukrayna|israil|iran|gazze|filistin|nato|cin|trump|putin|londra|paris|berlin|ingiltere|almanya|fransa|japonya|hindistan|suriye|irak|lubnan|yemen|avrupa|dunya)( |$)/]
+  ];
+  const ACIL_DESEN = /(\d+ \d+ buyuklugunde|siddetinde) deprem|deprem (meydana geldi|oldu)( |$)|tsunami|(sari|turuncu|kirmizi) kod|seferleri? iptal|seferler iptal|okullar tatil edildi|egitime (kar )?(engeli|ara)/;
+
+  /* Arama motoru başlıkları (hepsi büyük harf, "deprem mi oldu?" gibi) ve çok uzun başlıklar alınmaz. */
+  function haberTemiz(ad) {
+    const s = String(ad || '').trim();
+    if (!s || s.length > 150) return false;
+    const harf = s.replace(/[^\p{L}]/gu, ''), buyuk = harf.replace(/[^\p{Lu}]/gu, '');
+    if (harf.length > 12 && buyuk.length / harf.length > 0.6) return false;
+    return !/deprem mi oldu|az once deprem|nerede oldu/.test(sade(s));
+  }
+  function haberEtiketle(ad) {
+    const s = sade(ad);
+    const kat = (KAT_DESEN.find(([, d]) => d.test(s)) || ['Türkiye'])[0];
+    return { kat, ist: IST_KELIME.test(s), acil: ACIL_DESEN.test(s) };
+  }
+  /* Kaynakları birleştirir: eski, tekrar eden ve fazla haberleri ayıklar; en yeni başta. */
+  function haberBirlestir(liste, simdi = Date.now(), kaynakBasina = 12, toplam = 40) {
+    const t = +new Date(simdi), alt = t - 36 * 36e5, ust = t + 36e5, gorulen = new Set(), sayac = {};
+    return liste.filter((h) => h && h.ad && h.url && !Number.isNaN(+new Date(h.tarih)) && +new Date(h.tarih) >= alt && +new Date(h.tarih) <= ust)
+      .sort((a, b) => b.tarih.localeCompare(a.tarih))
+      .filter((h) => {
+        const k = sade(h.ad).slice(0, 70);
+        if (gorulen.has(k) || gorulen.has(h.url)) return false;
+        sayac[h.kaynak] = (sayac[h.kaynak] || 0) + 1;
+        if (sayac[h.kaynak] > kaynakBasina) return false;
+        gorulen.add(k); gorulen.add(h.url);
+        return true;
+      }).slice(0, toplam);
+  }
+
   /* Gösterilecek afiş: yalnızca https; kaynağın boş "varsayılan afiş" görseli sayılmaz. */
   function afisUrl(u) {
     const x = guvenliUrl(u);
@@ -322,5 +361,5 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, haberBirlestir };
 })(globalThis);

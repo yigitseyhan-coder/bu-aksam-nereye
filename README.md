@@ -1,4 +1,4 @@
-# Bugün Nereye?
+# Matine Suare
 
 İstanbul'da bugün ve bu hafta ne var, çıkışta nerede ne yenir.
 
@@ -85,6 +85,9 @@ Spotify'da listeyi **herkese açık** ya da bağlantıyla paylaşılabilir yap, 
 Bağlantıyı GitHub'da `CALMA_LISTESI` adlı **variable** olarak ekle (ya da `config.js` → `calmaListesi.adres`).
 Boşsa bölüm görünmez. Başlık: `config.js` → `calmaListesi.baslik`. Tam parça dinlemek için Spotify'a giriş gerekebilir.
 
+## Eve dönüş
+Etkinlik ayrıntısında "Eve dönüş": Google Haritalar'da mekândan toplu taşıma tarifi; saat 19'dan sonra başlayan etkinlikte "Son sefer saatleri" araması. Sefer saatleri uygulamada tutulmaz.
+
 ## Davet kartı
 Etkinlik ayrıntısında "Davet kartı hazırla" o günün havasına ve saatine göre 1080×1920 bir görsel üretir.
 Telefon destekliyorsa doğrudan gönderilir; desteklemiyorsa indirilir ya da basılı tutularak kaydedilir.
@@ -139,8 +142,18 @@ Veri: [Open-Meteo](https://open-meteo.com) (anahtarsız, yalnızca ticari olmaya
 - **Uygulama içinde:** yeni haber gelince Gündem düğmesinde işaret, haberin yanında “Yeni” yazısı çıkar.
 - GitHub zamanlanmış işleri geciktirebilir; uyarılar anlık değildir.
 
-## Son haberler
-[bianet](https://bianet.org) RSS akışından yalnızca başlık, tarih ve bağlantı. Yayıncıya sorulmadı.
+## Son dakika
+Gündem sekmesinde ve ana ekranda: TRT Haber (son dakika), AA (güncel), CNN Türk, Habertürk ve bianet'in açık RSS akışları.
+Yalnızca başlık, saat ve bağlantı alınır; haber kaynağın kendi sitesinde açılır, bağlantı yalnızca akışın kendi alan adına gidebilir.
+- Aynı haber iki kaynaktan gelirse tek satır; 36 saatten eski olanlar ve arama motoru başlıkları (hepsi büyük harf, "deprem mi oldu?") alınmaz.
+- Tür (Türkiye, Dünya, Ekonomi, Spor, Kültür-sanat) ve **İstanbul** etiketi yalnızca başlığa bakılarak tahmin edilir; yanılabilir.
+- **Uyarı şeridi:** son 8 saatte başlığında deprem, tsunami, sarı/turuncu/kırmızı kod, sefer iptali ya da okul tatili geçen haber ana ekranın tepesinde çıkar; kapatılabilir.
+- **Ayarlar → Haber kaynakları:** kaynak açılıp kapatılır (o telefonda saklanır).
+- Bildirimde ve "Yeni" işaretinde yalnızca uyarı ve İstanbul haberleri sayılır.
+- Bir akış bozulursa diğerleri çalışır; hangisinin alındığı sayfanın altında yazar. Kapatmak için `GUNDEM=kapali`.
+- Her yayıncının kullanım koşulları okunmadı; yalnızca TRT Haber akışında "TRT Haber" telif notu var. Yayıncıya sorulmadı.
+- **Anlık değil:** haberler GitHub'ın zamanlanmış işiyle gelir; GitHub bunu geciktirir (bir günde tek çalışma görüldü). 6 saatten eski veride uyarı yazar.
+- Bundle için açık bir bağlantı arayüzü bulunamadı; yalnızca web sitesine giden düğme var.
 
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
@@ -194,7 +207,7 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 ## Henüz olmayanlar
 - Gerçek anahtarlarla test edilmedi.
 - Spotify sekmesi, afişler ve davet kartının gönderimi gerçek telefonda denenmedi.
-- Hava durumu, bianet haberleri ve telefon bildirimi yayında henüz denenmedi.
+- Hava durumu, son dakika akışları (TRT, AA, CNN Türk, Habertürk, bianet) ve telefon bildirimi yayında henüz denenmedi.
 - Uyarılar anlık değil: haberler saat başı kontrol edilir ve GitHub geciktirebilir.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.
 - Sinema seansı yok; film adı ve seans arama bağlantısı var.

@@ -42,7 +42,11 @@
       mekanHaberleri: [{ ad: 'Örnek: Moda’da yeni açılan bir bistro', url: 'https://example.com/ornek', kaynak: 'Örnek', tarih: new Date().toISOString() }],
       gundem: { ses: { ad: 'Örnek: günün 10 dakikalık sesli özeti', url: null, tarih: new Date().toISOString(), kaynak: 'Örnek' },
         yazilar: [{ ad: 'Örnek: haftanın 10 maddelik özeti', url: 'https://example.com/ornek-gundem', tarih: new Date().toISOString(), kaynak: 'Örnek' }],
-        canli: [{ ad: 'Örnek: şehirden yeni bir haber', url: 'https://example.com/ornek-haber', tarih: new Date().toISOString(), kaynak: 'Örnek' }] },
+        canli: [
+          { ad: 'Örnek: İstanbul için kar uyarısı, vapur seferleri iptal edildi', url: 'https://example.com/ornek-uyari', tarih: new Date(Date.now() - 20 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Türkiye', ist: true, acil: true },
+          { ad: 'Örnek: şehirden yeni bir haber', url: 'https://example.com/ornek-haber', tarih: new Date(Date.now() - 50 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Türkiye', ist: false, acil: false },
+          { ad: 'Örnek: dünya gündeminden bir başlık', url: 'https://example.com/ornek-dunya', tarih: new Date(Date.now() - 90 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Dünya', ist: false, acil: false },
+          { ad: 'Örnek: yeni bir sergi bu hafta açılıyor', url: 'https://example.com/ornek-sergi', tarih: new Date(Date.now() - 150 * 6e4).toISOString(), kaynak: 'Örnek', kat: 'Kültür-sanat', ist: false, acil: false }] },
       hava: { zaman: new Date().toISOString(), kaynak: 'Örnek', simdi: { sicaklik: 12, hissedilen: 10, ruzgar: 14, kod: 2, durum: 'Parçalı bulutlu' },
         gunler: [0, 1, 2, 3, 4].map((i) => ({ gun: B.gunEkle(bugun, i), enDusuk: 8 + i, enYuksek: 13 + i, yagis: 20, kod: 2, durum: 'Parçalı bulutlu' })) },
       instagram: {},

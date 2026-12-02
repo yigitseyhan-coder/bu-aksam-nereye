@@ -12,7 +12,7 @@ export function bildirimHazirla({ mod, veri, onceki, simdi = new Date(), ad = ''
   const bugun = B.gun(simdi);
   const canli = (veri?.gundem?.canli || []).filter((h) => B.guvenliUrl(h.url));
   const tikla = B.guvenliUrl(adres) || undefined;
-  if (mod === 'deneme') return { title: 'Deneme', message: 'Bugün Nereye uyarıları çalışıyor.', click: tikla };
+  if (mod === 'deneme') return { title: 'Deneme', message: 'Matine Suare uyarıları çalışıyor.', click: tikla };
   if (mod === 'sabah') {
     const hava = B.havaOzeti(veri?.hava, bugun);
     const ses = veri?.gundem?.ses && B.gun(veri.gundem.ses.tarih) === bugun ? veri.gundem.ses.ad : null;
@@ -30,7 +30,8 @@ export function bildirimHazirla({ mod, veri, onceki, simdi = new Date(), ad = ''
     if (saat < 8 || saat >= 23 || !onceki?.gundem?.canli?.length) return null;
     const eski = new Set(onceki.gundem.canli.map((h) => h.url));
     const sinir = onceki.gundem.canli.reduce((a, h) => (h.tarih > a ? h.tarih : a), '');
-    const yeni = canli.filter((h) => !eski.has(h.url) && h.tarih > sinir);
+    /* Çok kaynak olduğundan yalnızca acil ve İstanbul haberleri bildirilir (etiketsiz eski kayıtlar da geçer). */
+    const yeni = canli.filter((h) => !eski.has(h.url) && h.tarih > sinir && (h.kat === undefined || h.acil || h.ist));
     if (!yeni.length) return null;
     return { title: `Gündem · ${yeni[0].kaynak}`, click: yeni[0].url,
       message: yeni[0].ad + (yeni.length > 1 ? `\nve ${yeni.length - 1} yeni haber daha` : '') };

@@ -64,6 +64,10 @@
     tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
     filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
     mekanFiltre: '',
+    haberKapali: [].concat(depo.al('haberKapali', [])).filter((x) => typeof x === 'string'),
+    haberKat: depo.al('haberKat', ''),
+    haberSayi: 15,
+    acilKapali: depo.al('acilKapali', ''),
     hava: null,
     haftaGunu: 0,
     ruhAcik: false,
@@ -100,6 +104,7 @@
     pencereAc('Ayarlar', el('div', { class: 'menu' },
       oge('Tercihlerim', 'Sevdiğin türler ve ilçeler; öneriler buna göre gelir', tercihAc),
       oge('Uyarılar', 'Sabah hatırlatması ve gündem', uyariAc),
+      oge('Haber kaynakları', 'Son dakika için hangi siteler', haberAyariAc),
       oge('Renk', RENKLER[document.documentElement.dataset.renk]?.ad || '', renkAc),
       oge('Notu oku', 'Açılış notu', notGoster)));
   }
@@ -514,7 +519,18 @@
   const tercihDaveti = () => (durum.tercih.turler.length || durum.tercih.ilceler.length || durum.tercih.kelimeler.length ? null
     : el('button', { type: 'button', class: 'metin-dugme', onclick: tercihAc }, 'Neleri sevdiğini seç, öneriler sana göre olsun'));
 
-  const haberListesi = () => (durum.veri.gundem?.canli || []).filter((h) => B.guvenliUrl(h.url));
+  const HABER_KAYNAKLARI = ['TRT Haber', 'AA', 'CNN Türk', 'Habertürk', 'bianet'];
+  const HABER_KATEGORILERI = ['İstanbul', 'Türkiye', 'Dünya', 'Ekonomi', 'Spor', 'Kültür-sanat'];
+  const haberListesi = () => (durum.veri.gundem?.canli || []).filter((h) => B.guvenliUrl(h.url) && !durum.haberKapali.includes(h.kaynak));
+  /* Son 8 saatteki acil uyarı (deprem, kod uyarısı, sefer iptali, okul tatili). Kapatılan bir daha çıkmaz. */
+  const acilHaber = () => haberListesi().find((h) => h.acil && Date.now() - new Date(h.tarih) < 8 * 36e5 && h.url !== durum.acilKapali);
+  function acilSerit() {
+    const h = acilHaber();
+    if (!h) return null;
+    return el('div', { class: 'acil', role: 'alert' },
+      el('div', {}, el('b', {}, 'Uyarı'), ' ', dis(h.ad, h.url), el('small', {}, `${h.kaynak}, ${haberZamani(h.tarih)}. Başlığa göre seçildi; haberi aç.`)),
+      el('button', { type: 'button', 'aria-label': 'Uyarıyı kapat', onclick: () => { durum.acilKapali = h.url; depo.yaz('acilKapali', h.url); ciz(); } }, '×'));
+  }
   const haberZamani = (t) => (B.gun(t) === B.gun(Date.now()) ? '' : uzunGun(B.gun(t)) + ' ') + B.saat(t);
 
   function gundemKarti() {
@@ -665,10 +681,16 @@
     const bugun = B.gun(Date.now());
     const sesUrl = g.ses && B.guvenliUrl(g.ses.url);
     const yazilar = (g.yazilar || []).filter((y) => B.guvenliUrl(y.url));
-    const canli = haberListesi();
+    const tumu = haberListesi();
+    const kat = HABER_KATEGORILERI.includes(durum.haberKat) ? durum.haberKat : '';
+    const canli = tumu.filter((h) => !kat || (kat === 'İstanbul' ? h.ist : h.kat === kat));
     const yeniler = new Set(yeniHaberler().map((h) => h.url));
     const satirlar = (liste, zaman) => el('ul', { class: 'gundem-yazilar' }, liste.map((y) => el('li', {}, dis(y.ad, y.url),
       el('span', { class: 'alt-yazi' }, yeniler.has(y.url) ? [el('span', { class: 'yeni' }, 'Yeni'), ' '] : null, `${y.kaynak}, ${zaman(y.tarih)}`))));
+    const cip = (ad, basili, fn) => el('button', { type: 'button', class: 'cip', 'aria-pressed': String(basili), onclick: fn }, ad);
+    const kategoriSec = (k) => { durum.haberKat = k; durum.haberSayi = 15; depo.yaz('haberKat', k); gundemCiz(); };
+    const eskiVeri = durum.veri.uretildi && Date.now() - new Date(durum.veri.uretildi) > 6 * 36e5;
+    const gosterilen = canli.slice(0, durum.haberSayi);
     kutu.replaceChildren(...[
       el('h2', {}, sabah ? 'Sabah gündemi' : 'Gündem'),
       g.ses ? el('div', { class: 'gundem-ses' },
@@ -676,9 +698,16 @@
         el('h3', {}, g.ses.ad),
         sesUrl ? el('audio', { controls: true, preload: 'none', src: sesUrl, 'aria-label': 'Gündemi dinle' })
           : el('p', { class: 'alt-yazi' }, 'Örnekte ses yok. Yayında burada oynatıcı çıkar.')) : null,
-      canli.length ? [el('h2', {}, 'Son haberler'), satirlar(canli, haberZamani)] : null,
+      tumu.length ? [el('h2', {}, 'Son dakika'),
+        el('div', { class: 'cipler', role: 'group', 'aria-label': 'Haber türü' }, cip('Hepsi', !kat, () => kategoriSec('')),
+          HABER_KATEGORILERI.map((k) => cip(k, kat === k, () => kategoriSec(kat === k ? '' : k)))),
+        eskiVeri ? el('p', { class: 'alt-yazi' }, `Haberler en son ${B.saat(durum.veri.uretildi)} sıralarında alındı; daha yenileri olabilir. Güncel hâli için kaynağın sitesine bak.`) : null,
+        gosterilen.length ? satirlar(gosterilen, haberZamani) : el('p', { class: 'bos' }, 'Bu türde haber görünmüyor.'),
+        canli.length > gosterilen.length ? el('div', { class: 'sira' }, dugme(`Daha fazla (${canli.length - gosterilen.length})`, () => { durum.haberSayi += 15; gundemCiz(); }, 'hayalet')) : null,
+        el('p', { class: 'alt-yazi' }, 'Başlık ve bağlantı kaynağın akışından gelir; haberin tamamı kaynağın sitesinde açılır. Tür ve “İstanbul” başlığa bakılarak tahmin edilir.'),
+        el('div', { class: 'sira' }, dugme('Haber kaynakları', haberAyariAc, 'hayalet'))] : null,
       yazilar.length ? [el('h2', {}, 'Okumalık'), satirlar(yazilar, (t) => uzunGun(B.gun(t)))] : null,
-      !g.ses && !canli.length && !yazilar.length ? el('p', { class: 'bos' }, 'Gündem şu an alınamadı. Aşağıdan Bundle ya da Aposto’yu açabilirsin.') : null,
+      !g.ses && !tumu.length && !yazilar.length ? el('p', { class: 'bos' }, 'Gündem şu an alınamadı. Aşağıdan Bundle ya da Aposto’yu açabilirsin.') : null,
       el('div', { class: 'sira' }, dis('Bundle’da oku', 'https://www.bundle.app', 'dugme'), dis('Aposto’yu aç', 'https://aposto.com', 'dugme'))
     ].flat().filter(Boolean));
   }
@@ -737,15 +766,15 @@
     const yarin = B.gunEkle(B.gun(Date.now()), 1).replace(/-/g, '');
     const metin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', 'BEGIN:VEVENT', 'UID:sabah-hatirlatma@bu-aksam-nereye',
       `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART:${yarin}T${s}${d}00`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      'SUMMARY:Günaydın! Bugün nereye?', `URL:${uygulamaAdresi()}`, `DESCRIPTION:Hava\\, gündem ve günün önerisi: ${uygulamaAdresi()}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Günaydın! Bugün nereye?', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'SUMMARY:Günaydın! Matine Suare’de bugün ne var?', `URL:${uygulamaAdresi()}`, `DESCRIPTION:Hava\\, gündem ve günün önerisi: ${uygulamaAdresi()}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Günaydın! Matine Suare’de bugün ne var?', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: 'sabah-hatirlatma.ics' });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   function googleSabah(saat) {
     const bas = B.gunEkle(B.gun(Date.now()), 1).replace(/-/g, '') + 'T' + saat.replace(':', '') + '00';
-    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Günaydın! Bugün nereye?',
+    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Günaydın! Matine Suare’de bugün ne var?',
       dates: `${bas}/${bas}`, ctz: 'Europe/Istanbul', recur: 'RRULE:FREQ=DAILY', details: uygulamaAdresi() });
   }
   function uyariAc() {
@@ -772,9 +801,24 @@
       })) : null, durumYazi);
   }
 
+  function haberAyariAc() {
+    const kutular = HABER_KAYNAKLARI.map((ad) => {
+      const k = el('input', { type: 'checkbox', id: 'hk-' + ad, checked: !durum.haberKapali.includes(ad) });
+      return { ad, k, satir: el('label', { class: 'secenek', for: 'hk-' + ad }, k, ' ', ad) };
+    });
+    pencereAc('Haber kaynakları',
+      el('p', { class: 'alt-yazi' }, 'Kapattığın kaynağın haberleri ne listede ne uyarılarda görünür.'),
+      el('div', { class: 'secenekler' }, kutular.map((x) => x.satir)),
+      el('div', { class: 'sira' }, dugme('Kaydet', () => {
+        durum.haberKapali = kutular.filter((x) => !x.k.checked).map((x) => x.ad);
+        depo.yaz('haberKapali', durum.haberKapali); pencere.close(); ciz(); ipucu('Haber kaynakları kaydedildi.');
+      }, 'ana')));
+  }
+
   /* İlk açılışta mevcut haberler görülmüş sayılır. */
   function yeniHaberler() {
-    const canli = haberListesi();
+    /* Çok kaynak olduğundan yalnızca acil ve İstanbul haberleri "yeni" sayılır (etiketsiz eski kayıtlar da). */
+    const canli = haberListesi().filter((h) => h.kat === undefined || h.acil || h.ist);
     if (!canli.length) return [];
     const gorulen = depo.al('gorulenHaber', null);
     if (!gorulen) { depo.yaz('gorulenHaber', canli.map((h) => h.url)); return []; }
@@ -1013,6 +1057,8 @@
       grup('Takvime ekle', dis('Google Takvim', takvimUrl(e), 'dugme'), dugme('Telefon takvimi', () => { icsIndir(e); ipucu(ONIZLEME ? 'Önizlemede dosya indirilemez.' : 'Takvim dosyası indirildi.'); })),
       yerVar ? grup('Yol tarifi', dis('Google Haritalar', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', destination: tamAdres(m) }), 'dugme'),
         dis('Apple Haritalar', 'https://maps.apple.com/?' + new URLSearchParams({ daddr: hedef }), 'dugme')) : null,
+      yerVar ? grup('Eve dönüş', dis('Buradan eve (toplu taşıma)', 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', origin: tamAdres(m), travelmode: 'transit' }), 'dugme'),
+        e.saatVar && Number(B.saat(e.baslangic).slice(0, 2)) >= 19 ? dis('Son sefer saatleri', 'https://www.google.com/search?q=' + encodeURIComponent('İstanbul gece metro marmaray vapur son sefer saati'), 'dugme') : null) : null,
       e.kategori === 'Konser' || sanatci ? grup('Önce dinle', dis(sanatci ? `Spotify’da ${sanatci.ad}` : 'Spotify’da ara',
         spotifyAra(sanatci ? sanatci.ad : konu), 'dugme')) : null,
       e.kategori === 'Film' ? grup('Filme bak', dis('Letterboxd’da ara', 'https://letterboxd.com/search/' + encodeURIComponent(konu) + '/', 'dugme')) : null);
@@ -1088,7 +1134,7 @@
     c.drawImage(m.resim, 0, 960, 1080, 960);
     c.fillStyle = m.yazi; c.textBaseline = 'alphabetic';
     /* Hikâyelerde üst ve alt kenar uygulama düğmelerinin altında kalır; yazılar bu payların içinde. */
-    c.font = '700 44px "Kadikoy Baslik", sans-serif'; c.fillText('Bugün nereye?', 80, 300);
+    c.font = '700 44px "Kadikoy Baslik", sans-serif'; c.fillText('Matine Suare', 80, 300);
     c.font = '700 136px "Kadikoy Baslik", sans-serif'; c.fillText('Gidelim mi?', 80, 460);
     c.font = '600 72px Outfit, sans-serif';
     let y = 600;
@@ -1381,7 +1427,7 @@
   function ciz() {
     const odak = document.activeElement?.id;
     document.querySelectorAll('[data-sekme]').forEach((b) => b.dataset.sekme === durum.sekme ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    $('karsilama').replaceChildren(...(durum.sekme === 'bugun' ? [manzaraKarti(), oneriBolumu()].filter(Boolean) : []));
+    $('karsilama').replaceChildren(...[acilSerit(), ...(durum.sekme === 'bugun' ? [manzaraKarti(), oneriBolumu()] : [])].filter(Boolean));
     calmaCiz();
     muzikCiz();
     $('gundem').hidden = durum.sekme !== 'gundem';
@@ -1402,7 +1448,7 @@
       el('p', {}, 'Liste İstanbul’daki her etkinliği kapsamaz. Ayrıca bak: ', dis('Passo', 'https://www.passo.com.tr'), ', ', dis('Biletix', 'https://www.biletix.com'), '.'),
       k.some((x) => x.ad === 'Oggusto' && x.durum === 'tamam') ? el('p', {}, 'Mekân yazıları: ', dis('Oggusto', 'https://www.oggusto.com')) : '',
       k.some((x) => x.ad === 'Aposto' && x.durum === 'tamam') ? el('p', {}, 'Gündem: ', dis('Aposto', 'https://aposto.com')) : '',
-      k.some((x) => x.ad === 'bianet' && x.durum === 'tamam') ? el('p', {}, 'Son haberler: ', dis('bianet', 'https://bianet.org')) : '',
+      k.some((x) => HABER_KAYNAKLARI.includes(x.ad) && x.durum === 'tamam') ? el('p', {}, 'Son dakika başlıkları: ', k.filter((x) => HABER_KAYNAKLARI.includes(x.ad) && x.durum === 'tamam').map((x) => x.ad).join(', '), '.') : '',
       k.some((x) => x.ad === 'Open-Meteo' && x.durum === 'tamam') ? el('p', {}, 'Hava: ', dis('Open-Meteo.com', 'https://open-meteo.com'), ' (CC BY 4.0)') : '',
       (durum.veri.filmler || []).length ? el('p', {}, 'Film listesi TMDB API kullanır; TMDB tarafından onaylanmış ya da sertifikalanmış değildir.') : '');
   }

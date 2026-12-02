@@ -1,4 +1,6 @@
-# Bugün Nereye? (Seda'ya doğum günü hediyesi)
+# Matine Suare (Seda'ya doğum günü hediyesi)
+
+Uygulamanın adı Matine Suare; depo ve adres `bu-aksam-nereye` olarak kaldı.
 
 Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 
