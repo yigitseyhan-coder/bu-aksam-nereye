@@ -146,7 +146,7 @@ Veri: [Open-Meteo](https://open-meteo.com) (anahtarsız, yalnızca ticari olmaya
 - GitHub zamanlanmış işleri geciktirebilir; uyarılar anlık değildir.
 
 ## Son dakika
-Gündem sekmesinde ve ana ekranda: TRT Haber (son dakika), AA (güncel), CNN Türk, Habertürk ve bianet'in açık RSS akışları.
+Gündem sekmesinde ve ana ekranda: CNN Türk, Habertürk, bianet, Medyascope ve Diken'in açık RSS akışları (devlet kaynaklı TRT Haber ve AA bilerek yok). Kaynak eklemek için `scripts/fetch-events.mjs` → `HABER_AKISLARI` ve `app.js` → `HABER_KAYNAKLARI`.
 Yalnızca başlık, saat ve bağlantı alınır; haber kaynağın kendi sitesinde açılır, bağlantı yalnızca akışın kendi alan adına gidebilir.
 - Aynı haber iki kaynaktan gelirse tek satır; 36 saatten eski olanlar ve arama motoru başlıkları (hepsi büyük harf, "deprem mi oldu?") alınmaz.
 - Tür (Türkiye, Dünya, Ekonomi, Spor, Kültür-sanat) ve **İstanbul** etiketi yalnızca başlığa bakılarak tahmin edilir; yanılabilir.
@@ -154,7 +154,7 @@ Yalnızca başlık, saat ve bağlantı alınır; haber kaynağın kendi sitesind
 - **Ayarlar → Haber kaynakları:** kaynak açılıp kapatılır (o telefonda saklanır).
 - Bildirimde ve "Yeni" işaretinde yalnızca uyarı ve İstanbul haberleri sayılır.
 - Bir akış bozulursa diğerleri çalışır; hangisinin alındığı sayfanın altında yazar. Kapatmak için `GUNDEM=kapali`.
-- Her yayıncının kullanım koşulları okunmadı; yalnızca TRT Haber akışında "TRT Haber" telif notu var. Yayıncıya sorulmadı.
+- Her yayıncının kullanım koşulları okunmadı, yayıncılara sorulmadı. Akışlar bilgisayardan yalnızca açıklama biçimi için kontrol edildi; canlı çekim GitHub'ın çalıştırmasında görülür.
 - **Anlık değil:** haberler GitHub'ın zamanlanmış işiyle gelir; GitHub bunu geciktirir (bir günde tek çalışma görüldü). 6 saatten eski veride uyarı yazar.
 - **Kısa özet:** özeti olan haberde başlığa basınca kaynağın kendi akışındaki kısa açıklama (en çok iki cümle, 260 karakter) açılır; özeti olmayan haberde başlık doğrudan haberi açar. Metni biz yazmayız; arama motoru metinleri alınmaz.
 - Bundle için açık bir bağlantı arayüzü bulunamadı; yalnızca web sitesine giden düğme var.
@@ -211,7 +211,7 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 ## Henüz olmayanlar
 - Gerçek anahtarlarla test edilmedi.
 - Spotify sekmesi, afişler ve davet kartının gönderimi gerçek telefonda denenmedi.
-- Hava durumu, son dakika akışları (TRT, AA, CNN Türk, Habertürk, bianet) ve telefon bildirimi yayında henüz denenmedi.
+- Hava durumu, son dakika akışları (CNN Türk, Habertürk, bianet, Medyascope, Diken) ve telefon bildirimi yayında henüz denenmedi.
 - Uyarılar anlık değil: haberler saat başı kontrol edilir ve GitHub geciktirebilir.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.
 - Sinema seansı yok; film adı ve seans arama bağlantısı var.

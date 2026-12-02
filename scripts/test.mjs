@@ -443,10 +443,10 @@ test('haber başlıkları: temizlik, etiket, birleştirme', () => {
 
 test('haber akışı: yalnızca kendi alan adına giden bağlantılar, etiketli', () => {
   const m = (ad, link) => `<item><title><![CDATA[${ad}]]></title><link>${link}</link><pubDate>Wed, 02 Dec 2026 10:00:00 +0300</pubDate></item>`;
-  const trt = HABER_AKISLARI.find((a) => a.ad === 'TRT Haber');
-  const r = haberAyikla(m('İstanbul için soğuk hava ve poyraz uyarısı', 'https://www.trthaber.com/haber/gundem/x-1.html') + m('Dış bağlantı', 'https://baska.example/x') + m('http bağlantı', 'http://www.trthaber.com/y') + m('BÜYÜK HARFLİ BAŞLIK TAMAMEN BÜYÜK', 'https://www.trthaber.com/z'), trt.ad, trt.alan);
-  assert.deepEqual(r.map((x) => [x.ad, x.kaynak, x.ist]), [['İstanbul için soğuk hava ve poyraz uyarısı', 'TRT Haber', true]]);
-  assert.equal(HABER_AKISLARI.length, 5);
+  const trt = HABER_AKISLARI.find((a) => a.ad === 'CNN Türk');
+  const r = haberAyikla(m('İstanbul için soğuk hava ve poyraz uyarısı', 'https://www.cnnturk.com/turkiye/x-1') + m('Dış bağlantı', 'https://baska.example/x') + m('http bağlantı', 'http://www.cnnturk.com/y') + m('BÜYÜK HARFLİ BAŞLIK TAMAMEN BÜYÜK', 'https://www.cnnturk.com/z'), trt.ad, trt.alan);
+  assert.deepEqual(r.map((x) => [x.ad, x.kaynak, x.ist]), [['İstanbul için soğuk hava ve poyraz uyarısı', 'CNN Türk', true]]);
+  assert.deepEqual(HABER_AKISLARI.map((a) => a.ad), ['CNN Türk', 'Habertürk', 'bianet', 'Medyascope', 'Diken']);
 });
 
 test('haber özeti: kaynağın açıklaması temizlenir ve kısaltılır', () => {
@@ -457,13 +457,13 @@ test('haber özeti: kaynağın açıklaması temizlenir ve kısaltılır', () =>
   assert.equal(B.haberOzeti('Kısa.', baslik), null);
   assert.equal(B.haberOzeti(baslik + ' - Toplantı yarın Brüksel\'de başlayacak ve iki gün sürecek.', baslik), 'Toplantı yarın Brüksel\'de başlayacak ve iki gün sürecek.');
   assert.ok(B.haberOzeti('Uzun ' + 'kelime '.repeat(80), baslik).length <= 260);
-  const m = `<item><title>${baslik}</title><link>https://www.trthaber.com/h/1</link><pubDate>Wed, 02 Dec 2026 10:00:00 +0300</pubDate><description><![CDATA[<p>Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.</p>]]></description></item>`;
-  const [h] = haberAyikla(m, 'TRT Haber', 'trthaber.com');
+  const m = `<item><title>${baslik}</title><link>https://www.cnnturk.com/h/1</link><pubDate>Wed, 02 Dec 2026 10:00:00 +0300</pubDate><description><![CDATA[<p>Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.</p>]]></description></item>`;
+  const [h] = haberAyikla(m, 'CNN Türk', 'cnnturk.com');
   assert.equal(h.ozet, "Dışişleri Bakanı yarın Brüksel'e gidecek ve toplantıya katılacak.");
   assert.equal('aciklama' in h, false);
 });
 
-test('haber özeti: TRT biçimi (yorum içinde görsel + CDATA) ve arama motoru metni', () => {
+test('haber özeti: yorum içinde görsel + CDATA, paragraflı açıklama ve arama motoru metni', () => {
   const trt = '\n<!--<img src="x.jpg" alt="Başlık"/>--><![CDATA[İstanbul\'da önümüzdeki üç gün soğuk hava etkili olacak. Poyraz bekleniyor.]]>';
   assert.equal(B.haberOzeti(trt, 'Başlık'), 'İstanbul\'da önümüzdeki üç gün soğuk hava etkili olacak. Poyraz bekleniyor.');
   assert.equal(B.haberOzeti('3 Aralık Perşembe okullar tatil mi, kar tatili son dakika, valilik duyuruları. Peki, yarın okullar tatil mi?', 'x'), null);
@@ -478,4 +478,12 @@ test('spotify bağlantısı: liste, albüm, sanatçı, parça; başka adres redd
   assert.equal(B.spotifyOge(`https://open.spotify.com/artist/${id}`).yukseklik, 352);
   for (const k of [`http://open.spotify.com/artist/${id}`, `https://evil.example/artist/${id}`, `https://open.spotify.com/user/${id}`, `https://open.spotify.com.evil.example/artist/${id}`, '', null]) assert.equal(B.spotifyOge(k), null);
   assert.equal(B.spotifyListe(`https://open.spotify.com/playlist/${id}`).gomme, `https://open.spotify.com/embed/playlist/${id}`);
+});
+
+test('haber özeti: Diken ve Medyascope açıklamaları (ilk paragraf özet, artıklar atılır)', () => {
+  const diken = '<a href="https://www.diken.com.tr/bes-ilde-egitime-ara/">Beş ilde eğitime ara</a> 02.12.2026 <a href="https://www.diken.com.tr">Diken</a><p>Olumsuz hava koşulları nedeniyle beş ilde eğitime ara verildi.</p><p>The post <a href="x">Beş ilde eğitime ara</a> appeared first on #site_linkat 02.12.2026 .</p>';
+  assert.equal(B.haberOzeti(diken, 'Beş ilde eğitime ara'), 'Olumsuz hava koşulları nedeniyle beş ilde eğitime ara verildi.');
+  const medya = '<p>Donald Trump, Türkiye’nin S-400 hava savunma sistemlerinden vazgeçmeyi kabul ettiğini söyledi.</p><p><a href="x">Donald Trump başlık</a> <a href="y">Medyascope</a></p>';
+  assert.equal(B.haberOzeti(medya, 'Donald Trump başlık'), 'Donald Trump, Türkiye’nin S-400 hava savunma sistemlerinden vazgeçmeyi kabul ettiğini söyledi.');
+  assert.equal(B.haberOzeti('<p>Kısa</p><p>The post x appeared first on Diken.</p>', 'x'), null);
 });

@@ -219,8 +219,13 @@
      Kendimiz özet yazmayız; kaynağın verdiği metin kısaltılır. */
   function haberOzeti(ham, baslik) {
     const ad = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-    /* Yorum satırları (TRT'de görsel etiketi) ve CDATA sarmalayıcısı önce atılır. */
-    let s = String(ham || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ')
+    /* Yorum satırları (görsel etiketi) ve CDATA sarmalayıcısı önce atılır. Açıklamada paragraf varsa özet ilk uygun paragraftır
+       (Diken ve Medyascope'ta ilk paragraf özet, sonrası bağlantı ve "appeared first on" artığıdır). */
+    let temiz = String(ham || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+    const paragraflar = [...temiz.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((x) => x[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+    const uygun = paragraflar.find((x) => x.length >= 30 && !/appeared first on|#site_link/i.test(x));
+    if (paragraflar.length) temiz = uygun || '';
+    let s = temiz.replace(/<[^>]*>/g, ' ')
       .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (t, k) => {
         if (k[0] !== '#') return ad[k.toLowerCase()];
         const n = k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1));

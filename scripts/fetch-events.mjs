@@ -246,11 +246,11 @@ export function gundemYazilariAyikla(xml) {
 /* Son dakika: haber sitelerinin açık RSS akışları. Yalnızca başlık, tarih ve bağlantı alınır; haber kaynağın kendi sitesinde açılır. */
 const BIANET = 'https://bianet.org/rss/bianet';
 export const HABER_AKISLARI = [
-  { ad: 'TRT Haber', adres: 'https://www.trthaber.com/sondakika.rss', alan: 'trthaber.com' },
-  { ad: 'AA', adres: 'https://www.aa.com.tr/tr/rss/default?cat=guncel', alan: 'aa.com.tr' },
   { ad: 'CNN Türk', adres: 'https://www.cnnturk.com/feed/rss/all/news', alan: 'cnnturk.com' },
   { ad: 'Habertürk', adres: 'https://www.haberturk.com/rss', alan: 'haberturk.com' },
-  { ad: 'bianet', adres: BIANET, alan: 'bianet.org' }
+  { ad: 'bianet', adres: BIANET, alan: 'bianet.org' },
+  { ad: 'Medyascope', adres: 'https://medyascope.tv/feed/', alan: 'medyascope.tv' },
+  { ad: 'Diken', adres: 'https://www.diken.com.tr/feed/', alan: 'diken.com.tr' }
 ];
 /* Bağlantı yalnızca akışın kendi alan adına (ya da alt alan adına) gidebilir. */
 const alanUygun = (url, alan) => { const h = new URL(url).hostname; return h === alan || h === 'www.' + alan || h.endsWith('.' + alan); };

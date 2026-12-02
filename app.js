@@ -522,7 +522,7 @@
   const tercihDaveti = () => (durum.tercih.turler.length || durum.tercih.ilceler.length || durum.tercih.kelimeler.length ? null
     : el('button', { type: 'button', class: 'metin-dugme', onclick: tercihAc }, 'Neleri sevdiğini seç, öneriler sana göre olsun'));
 
-  const HABER_KAYNAKLARI = ['TRT Haber', 'AA', 'CNN Türk', 'Habertürk', 'bianet'];
+  const HABER_KAYNAKLARI = ['CNN Türk', 'Habertürk', 'bianet', 'Medyascope', 'Diken'];
   const HABER_KATEGORILERI = ['İstanbul', 'Türkiye', 'Dünya', 'Ekonomi', 'Spor', 'Kültür-sanat'];
   const haberListesi = () => (durum.veri.gundem?.canli || []).filter((h) => B.guvenliUrl(h.url) && !durum.haberKapali.includes(h.kaynak));
   /* Son 8 saatteki acil uyarı (deprem, kod uyarısı, sefer iptali, okul tatili). Kapatılan bir daha çıkmaz. */
