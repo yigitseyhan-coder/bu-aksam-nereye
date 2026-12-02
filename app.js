@@ -159,8 +159,9 @@
     } else {
       const saatOnce = (Date.now() - new Date(veri.uretildi)) / 36e5;
       if (!(saatOnce < 24)) uyari = 'Liste 24 saatten eski. Gitmeden önce etkinlik sayfasından kontrol et.';
-      const bozuk = (veri.kaynaklar || []).filter((k) => k.durum === 'hata').map((k) => k.ad);
-      if (bozuk.length) uyari += ` Şu kaynaklar alınamadı: ${bozuk.join(', ')}.`;
+      /* Hava telefondan doğrudan alınır; sunucudaki tek seferlik hava hatası kullanıcıyı ilgilendirmez. */
+      const bozuk = (veri.kaynaklar || []).filter((k) => k.durum === 'hata' && k.ad !== 'Open-Meteo').map((k) => k.ad);
+      if (bozuk.length) uyari = `${uyari} Şu kaynaklar şu an alınamadı: ${bozuk.join(', ')}. Bir sonraki yenilemede yeniden denenir.`.trim();
     }
     /* Aynı günün aynı adlı kayıtları tek etkinlik olur. */
     durum.veri = { ...veri, etkinlikler: B.gunlukBirlestir(veri.etkinlikler) }; durum.temelMekanlar = temel;
