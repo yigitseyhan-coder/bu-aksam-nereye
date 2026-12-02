@@ -104,6 +104,27 @@
       } }, el('span', { class: 'noktalar', 'aria-hidden': 'true' }, r.noktalar.map((n) => el('span', { style: 'background:' + n }))), r.ad))));
   }
 
+  /* Ana ekrana ekleme: Safari'de otomatik düğme yoktur, adımlar gösterilir. Sayfa yalnızca gerçek telefonda ve bir kez önerilir. */
+  const simgedenAcik = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const kurulumGerekli = () => /iP(hone|ad|od)/.test(navigator.userAgent) && !simgedenAcik() && !depo.al('kurulum-goruldu', false);
+  function kurulumAc(ilk) {
+    if (ilk) depo.yaz('kurulum-goruldu', true);
+    const iphone = /iP(hone|ad|od)/.test(navigator.userAgent);
+    const paylas = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'simge-cizgi'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path d="M12 15V4M8.5 7.5 12 4l3.5 3.5M6 11H5v9h14v-9h-1"/>'; return s; };
+    pencereAc('Ana ekrana ekle',
+      el('p', {}, 'Ana ekrandan açınca Entracte adres çubuğu olmadan, tam ekran bir uygulama gibi çalışır.'),
+      iphone ? el('ol', { class: 'kurulum' },
+        el('li', {}, el('span', {}, 'Safari’de alttaki Paylaş düğmesine ', paylas(), ' dokun.')),
+        el('li', {}, el('span', {}, 'Listeyi kaydırıp “Ana Ekrana Ekle”yi seç.')),
+        el('li', {}, el('span', {}, 'Sağ üstte “Ekle”ye dokun. Uygulamayı bundan sonra o simgeden aç.')))
+        : el('ol', { class: 'kurulum' },
+          el('li', {}, el('span', {}, 'Tarayıcı menüsünü (⋮) aç.')),
+          el('li', {}, el('span', {}, '“Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.'))),
+      el('p', { class: 'alt-yazi' }, 'Kaydettiklerin ve tercihlerin tarayıcıda ve ana ekran uygulamasında ayrı tutulur. Ana ekrana ekledikten sonra onları orada yeniden seçersin.'),
+      el('div', { class: 'sira' }, dugme('Tamam', () => pencere.close(), 'ana genis')));
+    pencere.classList.add('kurulum-pencere');
+  }
+
   function ayarAc() {
     const oge = (ad, aciklama, fn) => el('button', { type: 'button', onclick: fn }, ad, el('small', {}, aciklama));
     pencereAc('Ayarlar', el('div', { class: 'menu' },
@@ -111,6 +132,7 @@
       oge('Uyarılar', 'Sabah hatırlatması ve gündem', uyariAc),
       oge('Haber kaynakları', 'Son dakika için hangi siteler', haberAyariAc),
       oge('Renk', RENKLER[document.documentElement.dataset.renk]?.ad || '', renkAc),
+      !simgedenAcik() && /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? oge('Ana ekrana ekle', 'Uygulama gibi tam ekran açılır', () => kurulumAc(false)) : null,
       oge('Notu oku', 'Açılış notu', notGoster)));
   }
 
@@ -166,14 +188,31 @@
   const pencere = $('pencere');
   function pencereAc(baslik, ...icerik) {
     ipucuKapat();
-    pencere.classList.remove('hediye');
+    pencere.classList.remove('hediye', 'kurulum-pencere');
     $('pencere-ic').replaceChildren(
+      el('div', { class: 'tutamac', 'aria-hidden': 'true' }),
       dugme('Kapat', () => pencere.close(), 'hayalet kapat'),
       el('h2', { id: 'pencere-baslik', style: 'margin-top:0' }, baslik),
       ...icerik.flat(Infinity).filter(Boolean));
     if (!pencere.open) pencere.showModal();
     pencere.scrollTop = 0;
   }
+  /* Pencereyi aşağı çekerek kapatma: yalnızca içerik en üstteyken ve dikey sürüklemede. */
+  (() => {
+    let y0 = null, dy = 0;
+    pencere.addEventListener('touchstart', (o) => { y0 = pencere.scrollTop <= 0 && o.touches.length === 1 ? o.touches[0].clientY : null; dy = 0; }, { passive: true });
+    pencere.addEventListener('touchmove', (o) => {
+      if (y0 == null) return;
+      dy = o.touches[0].clientY - y0;
+      if (dy > 0) { pencere.style.transition = 'none'; pencere.style.transform = `translateY(${dy}px)`; } else { pencere.style.transform = ''; }
+    }, { passive: true });
+    pencere.addEventListener('touchend', () => {
+      if (y0 == null) return;
+      pencere.style.transition = ''; pencere.style.transform = '';
+      if (dy > 110) pencere.close();
+      y0 = null; dy = 0;
+    });
+  })();
   const alert2 = (baslik, metin) => pencereAc(baslik, el('p', {}, metin));
   pencere.addEventListener('click', (o) => { if (o.target === pencere) pencere.close(); });
   /* Açılış notu ancak kapatılınca görülmüş sayılır. */
@@ -1667,7 +1706,7 @@
   $('uyari-ac').addEventListener('click', uyariAc);
 
   yukle().then(() => {
-    $('tarih').textContent = uzunGun(B.gun(Date.now()));
+    $('tarih').textContent = uzunGun(B.gun(Date.now())); $('motto').textContent = C.motto || '';
     ciz(); altBilgi(); havaYukle(); canliUyari();
     const gelen = location.hash.startsWith('#liste=') ? location.hash : '';
     if (gelen) {
@@ -1675,6 +1714,7 @@
       pencereAc('Sana bir liste geldi', el('p', {}, 'Bu mekânları listene eklemek ister misin?'),
         el('div', { class: 'sira' }, dugme('Listeye ekle', () => iceAktar(gelen), 'ana')));
     } else if (!ONIZLEME && !depo.al('not-goruldu', false)) notGoster();
+    else if (!ONIZLEME && kurulumGerekli()) setTimeout(() => { if (!pencere.open) kurulumAc(true); }, 1500);
     /* Uygulama açık kalırsa gün değişimini yakala. */
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !pencere.open) yukleYenile(); });
     /* Açık kalan uygulamada yeni haber ve hava: ekran yalnızca veri ya da gün değiştiyse yeniden çizilir. */

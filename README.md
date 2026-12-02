@@ -243,3 +243,10 @@ Kaydettiğin etkinlik, her veri yenilemesinde kaydedildiği andaki özetle karş
 
 ## Ad ve logo
 Uygulamanın adı Entracte (Fransızca "perde arası"). Logo bu projeye özgü çizimdir: `icons/logo.svg` (kemerli sahne, yana çekilmiş perdeler). Ana ekran simgeleri (`icons/icon-*.png`) ve bağlantı önizlemesi (`icons/onizleme.png`) bundan üretildi. Ad için resmî bir marka taraması yapılmadı; uygulama kişisel bir hediye, herkese açık dağıtılacaksa TÜRKPATENT'te sınıf 9, 41 ve 42 aranmalı.
+
+## Uygulama gibi kullanım (iPhone ana ekranı)
+- Motto `config.js` → `motto` alanında; başlıkta, açılış ekranında ve bağlantı önizlemesinde görünür.
+- Ana ekrana eklenince tam ekran açılır; `viewport-fit=cover`, `apple-mobile-web-app-*` etiketleri ve 11 iPhone boyutu için açılış ekranı (`icons/acilis-*.png`, logodan üretildi) var.
+- iPhone'da Safari'den ilk açılışta (açılış notundan sonra) "Ana ekrana ekle" adımları bir kez gösterilir; Ayarlar'dan da açılır. Safari ve ana ekran uygulaması ayrı depolama kullanır; kayıtlar aktarılmaz, bu yüzden yönerge bunu söyler.
+- Pencereler aşağı çekilerek kapanır; düğmelere basınca küçülme geri bildirimi, istemeden metin seçme ve dokunma vurgusu kapalı.
+- App Store'a koymak ücretli Apple geliştirici hesabı, Mac ve Xcode ister; ayrıca paketleme aracı bağımlılık olur. Tek kişilik hediye için ana ekran uygulaması yeterli seçim olarak bırakıldı.
