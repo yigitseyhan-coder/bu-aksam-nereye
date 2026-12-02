@@ -250,3 +250,6 @@ Uygulamanın adı Entracte (Fransızca "perde arası"). Logo bu projeye özgü �
 - iPhone'da Safari'den ilk açılışta (açılış notundan sonra) "Ana ekrana ekle" adımları bir kez gösterilir; Ayarlar'dan da açılır. Safari ve ana ekran uygulaması ayrı depolama kullanır; kayıtlar aktarılmaz, bu yüzden yönerge bunu söyler.
 - Pencereler aşağı çekilerek kapanır; düğmelere basınca küçülme geri bildirimi, istemeden metin seçme ve dokunma vurgusu kapalı.
 - App Store'a koymak ücretli Apple geliştirici hesabı, Mac ve Xcode ister; ayrıca paketleme aracı bağımlılık olur. Tek kişilik hediye için ana ekran uygulaması yeterli seçim olarak bırakıldı.
+
+## Yeri olmayan etkinlikler
+RSS akışında mekân alanı olmadığı için bir kısım etkinlikte yer bilinmiyor. Satırda "Yer listede yok" yazar; ayrıntıda "Listede yok. Etkinliğin sayfasında yer bilgisi olabilir." notu ve etkinlik sayfası bağlantısı bulunur. Kalıcı çözüm `ETKINLIK_TOKEN` (API) almaktır; başvuru etkinlik.io/yayinci-agi.

@@ -401,7 +401,7 @@
       el('button', { type: 'button', class: 'ac', onclick: () => detay(e, donus) },
         gorselli ? afisKutu(e) : null,
         el('span', { class: 'ac-yazi' }, gorselli ? saat : null, el('h3', {}, e.ad),
-          yer && el('span', { class: 'yer' }, yer),
+          e.mekan?.ad ? el('span', { class: 'yer' }, yer) : el('span', { class: 'yer yok' }, ['Yer listede yok', bolge(e.mekan)].filter(Boolean).join(' · ')),
           el('span', { class: 'alt-yazi' }, bilgi),
           seansYazi ? el('span', { class: 'alt-yazi' }, seansYazi) : null,
           nedenler?.length ? el('span', { class: 'neden' }, nedenler.slice(0, 2).join(' · ')) : null)),
@@ -1417,7 +1417,7 @@
   function bilgiKutusu(e) {
     const m = e.mekan || {};
     const satirlar = [
-      ['Yer', m.ad && m.kaynak === 'duyuru' ? `${m.ad} (duyuru metninden; gitmeden kontrol et)` : m.ad], ['Adres', m.adres], ['Semt', m.semt], ['İlçe / il', [m.ilce, m.il].filter(Boolean).join(', ')],
+      ['Yer', m.ad ? (m.kaynak === 'duyuru' ? `${m.ad} (duyuru metninden; gitmeden kontrol et)` : m.ad) : (m.adres ? null : 'Listede yok. Etkinliğin sayfasında yer bilgisi olabilir.')], ['Adres', m.adres], ['Semt', m.semt], ['İlçe / il', [m.ilce, m.il].filter(Boolean).join(', ')],
       ['Fiyat', e.ucretsiz === true ? 'Ücretsiz' : e.ucretsiz === false ? 'Ücretli. Tutar bilet sayfasında.' : null]
     ].filter(([, v]) => v);
     return satirlar.length ? el('dl', { class: 'bilgi' }, satirlar.map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])) : null;
