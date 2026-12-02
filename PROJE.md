@@ -1,6 +1,6 @@
-# Matine Suare (Seda'ya doğum günü hediyesi)
+# Entracte (Seda'ya doğum günü hediyesi)
 
-Uygulamanın adı Matine Suare; depo ve adres `bu-aksam-nereye` olarak kaldı.
+Uygulamanın adı Entracte (Fransızca "perde arası"; eski adı Matine Suare); depo ve adres `bu-aksam-nereye` olarak kaldı. Logo: kendi çizimimiz, `icons/logo.svg` (altın kemerli sahne ve yana çekilmiş bordo perdeler).
 
 Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 

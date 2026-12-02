@@ -1,11 +1,11 @@
 {
-  "name": "Matine Suare",
-  "short_name": "Matine Suare",
+  "name": "Entracte",
+  "short_name": "Entracte",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#6a1036",
+  "background_color": "#4a0a1e",
   "theme_color": "#6a1036",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

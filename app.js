@@ -892,15 +892,15 @@
     const yarin = B.gunEkle(B.gun(Date.now()), 1).replace(/-/g, '');
     const metin = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//bu-aksam-nereye//TR', 'BEGIN:VEVENT', 'UID:sabah-hatirlatma@bu-aksam-nereye',
       `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART:${yarin}T${s}${d}00`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      'SUMMARY:Günaydın! Matine Suare’de bugün ne var?', `URL:${uygulamaAdresi()}`, `DESCRIPTION:Hava\\, gündem ve günün önerisi: ${uygulamaAdresi()}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Günaydın! Matine Suare’de bugün ne var?', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'SUMMARY:Günaydın! Entracte’de bugün ne var?', `URL:${uygulamaAdresi()}`, `DESCRIPTION:Hava\\, gündem ve günün önerisi: ${uygulamaAdresi()}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Günaydın! Entracte’de bugün ne var?', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = el('a', { href: URL.createObjectURL(new Blob([metin], { type: 'text/calendar' })), download: 'sabah-hatirlatma.ics' });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   function googleSabah(saat) {
     const bas = B.gunEkle(B.gun(Date.now()), 1).replace(/-/g, '') + 'T' + saat.replace(':', '') + '00';
-    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Günaydın! Matine Suare’de bugün ne var?',
+    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Günaydın! Entracte’de bugün ne var?',
       dates: `${bas}/${bas}`, ctz: 'Europe/Istanbul', recur: 'RRULE:FREQ=DAILY', details: uygulamaAdresi() });
   }
   function uyariAc() {
@@ -1341,7 +1341,7 @@
     c.drawImage(m.resim, 0, 960, 1080, 960);
     c.fillStyle = m.yazi; c.textBaseline = 'alphabetic';
     /* Hikâyelerde üst ve alt kenar uygulama düğmelerinin altında kalır; yazılar bu payların içinde. */
-    c.font = '700 44px "Kadikoy Baslik", sans-serif'; c.fillText('Matine Suare', 80, 300);
+    c.font = '700 44px "Kadikoy Baslik", sans-serif'; c.fillText('Entracte', 80, 300);
     c.font = '700 136px "Kadikoy Baslik", sans-serif'; c.fillText('Gidelim mi?', 80, 460);
     c.font = '600 72px Outfit, sans-serif';
     let y = 600;

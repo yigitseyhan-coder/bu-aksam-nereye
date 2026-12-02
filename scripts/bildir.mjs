@@ -12,7 +12,7 @@ export function bildirimHazirla({ mod, veri, onceki, simdi = new Date(), ad = ''
   const bugun = B.gun(simdi);
   const canli = (veri?.gundem?.canli || []).filter((h) => B.guvenliUrl(h.url));
   const tikla = B.guvenliUrl(adres) || undefined;
-  if (mod === 'deneme') return { title: 'Deneme', message: 'Matine Suare uyarıları çalışıyor.', click: tikla };
+  if (mod === 'deneme') return { title: 'Deneme', message: 'Entracte uyarıları çalışıyor.', click: tikla };
   if (mod === 'sabah') {
     const hava = B.havaOzeti(veri?.hava, bugun);
     const ses = veri?.gundem?.ses && B.gun(veri.gundem.ses.tarih) === bugun ? veri.gundem.ses.ad : null;

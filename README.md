@@ -1,4 +1,4 @@
-# Matine Suare
+# Entracte
 
 İstanbul'da bugün ve bu hafta ne var, çıkışta nerede ne yenir.
 
@@ -240,3 +240,6 @@ Kaydettiğin etkinlik, her veri yenilemesinde kaydedildiği andaki özetle karş
 - **Yakınıma haber ver**: "eve dönüyorum" mesajı hazırlar (paylaşım menüsü ya da WhatsApp). Konum gönderilmez; yalnızca mekânın harita bağlantısı eklenir.
 - **Mekân erişimi**: mekân için erişim (asansör, rampa) araması açar. Veri saklanmaz, doğrulanmamış bilgi gösterilmez.
 - Bilet bölümünde iade ve hizmet bedeli koşullarını okuma hatırlatması.
+
+## Ad ve logo
+Uygulamanın adı Entracte (Fransızca "perde arası"). Logo bu projeye özgü çizimdir: `icons/logo.svg` (kemerli sahne, yana çekilmiş perdeler). Ana ekran simgeleri (`icons/icon-*.png`) ve bağlantı önizlemesi (`icons/onizleme.png`) bundan üretildi. Ad için resmî bir marka taraması yapılmadı; uygulama kişisel bir hediye, herkese açık dağıtılacaksa TÜRKPATENT'te sınıf 9, 41 ve 42 aranmalı.
