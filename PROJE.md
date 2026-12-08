@@ -47,7 +47,7 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 - Instagram'dan veri kazıma yok.
 
 ## 4. Teknik yapı
-- Basit ve ücretsiz kalsın: bağımlılıksız statik web uygulaması + gün içinde yaklaşık saat başı çalışan zamanlanmış görev (GitHub Actions) etkinlikleri `data/events.json` dosyasına yazsın.
+- Basit ve ücretsiz kalsın: bağımlılıksız statik web uygulaması + gün içinde yaklaşık yarım saatte bir çalışan zamanlanmış görev (GitHub Actions) etkinlikleri `data/events.json` dosyasına yazsın.
 - API anahtarları gizli değişkenlerde dursun, koda ve depoya yazılmasın. Tarayıcıda kullanılan Google anahtarı alan adına ve API'ye göre kısıtlansın. Google Cloud'da bütçe uyarısı kurulsun.
 - Aynı etkinlik iki kaynaktan gelirse (ad + mekân + saat) tek kart göster.
 - Saat dilimi: Europe/Istanbul.

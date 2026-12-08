@@ -20,7 +20,11 @@
     n.append(...cocuklar.flat(Infinity).filter((c) => c != null && c !== false));
     return n;
   }
-  const dis = (metin, url, sinif) => el('a', { class: sinif, href: url, target: '_blank', rel: 'noopener noreferrer' }, metin);
+  /* Yalnızca http(s) adresleri bağlantı olur; yedek dosyasından gelen "javascript:" gibi adresler düz yazı kalır. */
+  const dis = (metin, url, sinif) => {
+    const u = B.guvenliUrl(url);
+    return u ? el('a', { class: sinif, href: u, target: '_blank', rel: 'noopener noreferrer' }, metin) : el('span', { class: sinif }, metin);
+  };
   const dugme = (metin, fn, sinif) => el('button', { type: 'button', class: 'dugme ' + (sinif || ''), onclick: fn }, metin);
 
   /* Yapılan işin sonucunu kısa bir şeritle söyler. Pencere açıksa onun üstünde görünür. */
@@ -125,6 +129,57 @@
     pencere.classList.add('kurulum-pencere');
   }
 
+  /* ---------- yedek ---------- */
+  const yedekDepo = () => Object.fromEntries(B.YEDEK_ANAHTARLARI.map((k) => [k, depo.al(k, undefined)]));
+
+  async function yedegiIndir() {
+    const simdi = new Date(), ad = `entracte-yedek-${B.gun(simdi.toISOString())}.json`;
+    const metin = JSON.stringify(B.yedekHazirla(yedekDepo(), simdi.getTime()), null, 1);
+    const dosya = new File([metin], ad, { type: 'application/json' });
+    try {
+      /* iPhone'da paylaşım sayfası dosyayı "Dosyalar"a ya da iCloud'a kaydetmenin en kolay yolu. */
+      if (navigator.canShare?.({ files: [dosya] })) { await navigator.share({ files: [dosya], title: 'Entracte yedeği' }); return ipucu('Yedek hazır.'); }
+    } catch (h) { if (h?.name === 'AbortError') return; }
+    const a = el('a', { href: URL.createObjectURL(dosya), download: ad });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    ipucu('Yedek indirildi.');
+  }
+
+  function yedekAc() {
+    const durumYazi = el('p', { class: 'alt-yazi', role: 'status' }, '');
+    const alan = el('div', { class: 'yedek-onay' });
+    const dosyaSec = el('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    dosyaSec.addEventListener('change', async () => {
+      const dosya = dosyaSec.files?.[0]; dosyaSec.value = ''; alan.replaceChildren();
+      if (!dosya) return;
+      const c = B.yedekCoz(dosya.size > 2 * 1024 * 1024 ? '' : await dosya.text().catch(() => ''));
+      if (!c.tamam) { durumYazi.textContent = c.hata === 'Dosya boş.' ? 'Dosya okunamadı ya da çok büyük.' : c.hata; return; }
+      const o = B.yedekOzeti(c.veri), parca = [[o.kayit, 'kayıtlı etkinlik'], [o.favori, 'favori'], [o.gidilen, 'gidilen yer'], [o.mekan, 'eklediğin mekân'], [o.sanatci, 'sanatçı']]
+        .filter(([n]) => n).map(([n, ad]) => `${n} ${ad}`);
+      const tarih = c.tarih ? `${B.gun(c.tarih).split('-').reverse().join('.')} tarihli yedek. ` : '';
+      durumYazi.textContent = '';
+      alan.replaceChildren(
+        el('p', {}, `${tarih}İçinde ${parca.length ? parca.join(', ') : 'tercihler ve ayarlar'} var.`),
+        el('p', { class: 'alt-yazi' }, 'Geri yüklersen yedekteki bölümler bu telefondakilerin yerine geçer. Yedekte olmayanlara dokunulmaz.'),
+        el('div', { class: 'sira' },
+          dugme('Geri yükle', () => {
+            let hata = false;
+            for (const [k, v] of Object.entries(c.veri)) if (!depo.yaz(k, v)) hata = true;
+            if (hata) { durumYazi.textContent = 'Telefonda yer kalmadığı için bir bölüm yazılamadı. Yeniden dene.'; return; }
+            location.reload();
+          }, 'ana'),
+          dugme('Vazgeç', () => alan.replaceChildren(), 'hayalet')));
+    });
+    pencereAc('Yedekle ve geri yükle', el('div', {},
+      el('p', {}, 'Kaydettiğin etkinlikler, favoriler, gittiğin yerler, eklediğin mekânlar ve tercihlerin bu telefonda durur. Yedek, hepsini tek bir dosyaya alır.'),
+      el('div', { class: 'sira' },
+        dugme('Yedeği indir', yedegiIndir, 'ana'),
+        dugme('Yedekten geri yükle', () => dosyaSec.click())),
+      dosyaSec, alan, durumYazi,
+      el('p', { class: 'alt-yazi' }, 'Dosya yalnızca senin cihazında oluşur; hiçbir yere gönderilmez. Telefon değiştirirsen ya da tarayıcı verisini silersen bu dosyayla geri getirirsin.')));
+  }
+
   function ayarAc() {
     const oge = (ad, aciklama, fn) => el('button', { type: 'button', onclick: fn }, ad, el('small', {}, aciklama));
     pencereAc('Ayarlar', el('div', { class: 'menu' },
@@ -132,6 +187,7 @@
       oge('Uyarılar', 'Sabah hatırlatması ve gündem', uyariAc),
       oge('Haber kaynakları', 'Son dakika için hangi siteler', haberAyariAc),
       oge('Renk', RENKLER[document.documentElement.dataset.renk]?.ad || '', renkAc),
+      oge('Yedekle ve geri yükle', 'Kaydettiklerini dosyaya al, yeni telefonda geri getir', yedekAc),
       !simgedenAcik() && /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? oge('Ana ekrana ekle', 'Uygulama gibi tam ekran açılır', () => kurulumAc(false)) : null,
       oge('Notu oku', 'Açılış notu', notGoster)));
   }

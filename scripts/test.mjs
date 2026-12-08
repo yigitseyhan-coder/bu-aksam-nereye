@@ -269,6 +269,9 @@ test('gündem akışları ayıklanır', () => {
   assert.equal(r.url, 'https://a.example/1.mp3?a=1&b=2');
   const y = gundemYazilariAyikla(m('Haftalık', '01', '<link>https://a.example/eski</link>') + m('Haftalık', '05', '<link>https://a.example/yeni</link>') + m('Bağlantısız', '04', '<link>javascript:x</link>'));
   assert.deepEqual(y.map((x) => x.url), ['https://a.example/yeni']);
+  const oz = gundemYazilariAyikla('<item><title>Konu başlığı</title><link>https://a.example/k</link><pubDate>05 Dec 2026 03:30:00 -0000</pubDate><description><![CDATA[<p>Bu yazı bir konuyu iki üç cümleyle anlatan kısa bir özettir.</p>]]></description></item>');
+  assert.equal(oz[0].ozet, 'Bu yazı bir konuyu iki üç cümleyle anlatan kısa bir özettir.');
+  assert.equal('ozet' in y[0], false);
 });
 
 test('hava yanıtı dönüştürülür', () => {
@@ -531,4 +534,33 @@ test('selam günün saatine göre değişir', () => {
   const S = (s) => B.selam(s);
   assert.deepEqual(['04:59', '05:00', '11:59', '12:00', '17:59', '18:00', '22:59', '23:00', '00:30'].map(S),
     ['İyi geceler', 'Günaydın', 'Günaydın', 'İyi günler', 'İyi günler', 'İyi akşamlar', 'İyi akşamlar', 'İyi geceler', 'İyi geceler']);
+});
+
+test('yedek: yalnızca kullanıcının seçtikleri girer, geçici değerler girmez', () => {
+  const y = B.yedekHazirla({ favori: ['a'], kayitli: { x: { ad: 'A' } }, calmam: '', bildirilen: { z: 1 }, 'not-goruldu': true, tercih: null, haberKat: 5 }, Date.UTC(2026, 11, 8));
+  assert.equal(y.uygulama, 'Entracte');
+  assert.deepEqual(Object.keys(y.veri).sort(), ['calmam', 'favori', 'kayitli']);
+  assert.equal(y.tarih, '2026-12-08T00:00:00.000Z');
+});
+
+test('yedek: geri yükleme yedekten yedeğe aynı veriyi verir', () => {
+  const veri = { favori: ['a', 'b'], kayitli: { x: { ad: 'A' } }, sanatcilar: [{ ad: 'Sezen Aksu' }], renk2: 'gece', ruh: { gun: '2026-12-08', deger: 'x' } };
+  const c = B.yedekCoz(JSON.stringify(B.yedekHazirla(veri, 0)));
+  assert.equal(c.tamam, true);
+  assert.deepEqual(c.veri, veri);
+  assert.equal(c.adet, 5);
+  assert.deepEqual(B.yedekOzeti(c.veri), { kayit: 1, favori: 2, gidilen: 0, mekan: 0, sanatci: 1 });
+});
+
+test('yedek: bozuk, yabancı ya da zararlı dosya reddedilir ya da süzülür', () => {
+  const hata = (m) => B.yedekCoz(m).tamam === false;
+  assert.ok(hata('') && hata('{bozuk') && hata('[]') && hata('{"uygulama":"Baska","surum":1,"veri":{"favori":[]}}'));
+  assert.ok(hata('{"uygulama":"Entracte","surum":2,"veri":{"favori":[]}}'));
+  assert.ok(hata('{"uygulama":"Entracte","surum":1,"veri":{}}'));
+  assert.ok(hata('{"uygulama":"Entracte","surum":1,"veri":{"favori":"dizi değil"}}'));
+  assert.ok(hata(' '.repeat(3 * 1024 * 1024) + '{}'));
+  const c = B.yedekCoz('{"uygulama":"Entracte","surum":1,"veri":{"favori":["a"],"__proto__":{"x":1},"constructor":[],"bilinmeyen":[1],"tercih":[]}}');
+  assert.equal(c.tamam, true);
+  assert.deepEqual(c.veri, { favori: ['a'] });
+  assert.equal({}.x, undefined);
 });

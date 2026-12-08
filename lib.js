@@ -447,5 +447,51 @@ function havaOzeti(hava, gun) {
   return { metin: [`${g.enDusuk}–${g.enYuksek}°`, g.durum.toLocaleLowerCase('tr'), g.yagis == null ? null : `yağış ihtimali %${g.yagis}`].filter(Boolean).join(', '), ogut };
 }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir, kayitDegisikligi, hatirlatmaIcs };
+  /* ---------- yedek ---------- */
+  /* Yedeğe yalnızca kullanıcının kendi seçtikleri girer; "gördüm" işaretleri ve süreli tutulan geçici değerler girmez. */
+  const YEDEK_TURLERI = {
+    mekanlar: 'dizi', favori: 'dizi', kayitli: 'nesne', degisiklikOnay: 'nesne', zevk: 'nesne', gidilen: 'dizi',
+    sanatcilar: 'dizi', calmam: 'metin', tercih: 'nesne', haberKapali: 'dizi', haberKat: 'metin', sabahSaati: 'metin',
+    renk2: 'metin', ruh: 'nesne'
+  };
+  const YEDEK_ENCOK = 2 * 1024 * 1024;
+  const yedekTuru = (v) => (Array.isArray(v) ? 'dizi' : v === null ? 'bos' : typeof v === 'object' ? 'nesne' : typeof v === 'string' ? 'metin' : 'baska');
+
+  /* depo: anahtar -> kayıtlı değer (kayıt yoksa undefined). Yalnızca tanınan anahtarlar yazılır. */
+  function yedekHazirla(depo, simdi) {
+    const veri = {};
+    for (const k of Object.keys(YEDEK_TURLERI)) {
+      const v = depo[k];
+      if (v !== undefined && yedekTuru(v) === YEDEK_TURLERI[k]) veri[k] = v;
+    }
+    return { uygulama: 'Entracte', surum: 1, tarih: new Date(simdi).toISOString(), veri };
+  }
+
+  /* Dosya içeriği güvenilmez veri sayılır: biçim, anahtar ve tür doğrulanır; tanınmayan her şey atılır. */
+  function yedekCoz(metin) {
+    if (typeof metin !== 'string' || !metin.trim()) return { tamam: false, hata: 'Dosya boş.' };
+    if (metin.length > YEDEK_ENCOK) return { tamam: false, hata: 'Dosya çok büyük.' };
+    let j;
+    try { j = JSON.parse(metin); } catch { return { tamam: false, hata: 'Dosya okunamadı. Entracte yedeği olmayabilir.' }; }
+    if (!j || typeof j !== 'object' || j.uygulama !== 'Entracte' || !j.veri || typeof j.veri !== 'object' || Array.isArray(j.veri)) {
+      return { tamam: false, hata: 'Bu dosya bir Entracte yedeği değil.' };
+    }
+    if (j.surum !== 1) return { tamam: false, hata: 'Yedeğin sürümü tanınmıyor.' };
+    const veri = {};
+    for (const k of Object.keys(YEDEK_TURLERI)) {
+      if (Object.prototype.hasOwnProperty.call(j.veri, k) && yedekTuru(j.veri[k]) === YEDEK_TURLERI[k]) veri[k] = j.veri[k];
+    }
+    const adet = Object.keys(veri).length;
+    if (!adet) return { tamam: false, hata: 'Yedekte geri yüklenecek bir şey yok.' };
+    const t = new Date(j.tarih);
+    return { tamam: true, veri, adet, tarih: Number.isNaN(+t) ? null : t.toISOString() };
+  }
+
+  /* Özet: kullanıcıya "ne geri gelecek" göstermek için. */
+  function yedekOzeti(veri) {
+    const n = (k) => (Array.isArray(veri[k]) ? veri[k].length : veri[k] && typeof veri[k] === 'object' ? Object.keys(veri[k]).length : 0);
+    return { kayit: n('kayitli'), favori: n('favori'), gidilen: n('gidilen'), mekan: n('mekanlar'), sanatci: n('sanatcilar') };
+  }
+
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir, kayitDegisikligi, hatirlatmaIcs, yedekHazirla, yedekCoz, yedekOzeti, YEDEK_ANAHTARLARI: Object.keys(YEDEK_TURLERI) };
 })(globalThis);

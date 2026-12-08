@@ -421,3 +421,5 @@ ol.kurulum li::before { content: counter(adim); display: grid; place-items: cent
 ol.kurulum .simge-cizgi { width: 20px; height: 20px; vertical-align: -4px; }
 .yer.yok { color: var(--soluk); font-style: italic; }
 .kaynak-baslik { margin: 14px 0 2px; font-weight: 700; }
+.yedek-onay { margin: 12px 0; }
+.yedek-onay p { margin: 0 0 8px; }

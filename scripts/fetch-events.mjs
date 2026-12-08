@@ -238,9 +238,10 @@ export function gundemSesiAyikla(xml) {
 
 export function gundemYazilariAyikla(xml) {
   const gorulen = new Set();
-  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad, url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak: 'Aposto Gündem' }))
+  return [...rssOgeleri(xml)].map((o) => ({ ad: o.ad, url: B.guvenliUrl(o.link), tarih: o.tarih, kaynak: 'Aposto Gündem', ozet: B.haberOzeti(o.aciklama, o.ad) }))
     .filter((o) => o.url).sort((a, b) => b.tarih.localeCompare(a.tarih))
-    .filter((o) => !gorulen.has(o.ad) && gorulen.add(o.ad)).slice(0, 3);
+    .filter((o) => !gorulen.has(o.ad) && gorulen.add(o.ad)).slice(0, 5)
+    .map(({ ozet, ...o }) => (ozet ? { ...o, ozet } : o));
 }
 
 /* Son dakika: haber sitelerinin açık RSS akışları. Yalnızca başlık, tarih ve bağlantı alınır; haber kaynağın kendi sitesinde açılır. */

@@ -211,7 +211,7 @@ Google haritayı bilgisayarda denemek için: `npm run build`, ardından `node sc
 1. GitHub'da depo aç, bu klasörü `main` dalına gönder.
 2. Settings → Secrets and variables → Actions: anahtarları "secret", `GOOGLE_MAP_ID` değerini "variable" olarak ekle.
 3. Settings → Pages → Source: **GitHub Actions**.
-4. Actions sekmesinden işi çalıştır. Sonrasında 06:47 ile 22:23 arasında yaklaşık saat başı kendi güncellenir.
+4. Actions sekmesinden işi çalıştır. Sonrasında 06:47 ile 22:53 arasında yaklaşık yarım saatte bir kendi güncellenir.
 
 Bilmen gerekenler:
 - Ücretsiz hesapta Pages için depo herkese açık olmalı. Açılış notu ve `mekanlar.json` herkesçe okunabilir; özel şey yazma.
@@ -224,7 +224,7 @@ iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome → menü → An
 - Gerçek anahtarlarla test edilmedi.
 - Spotify sekmesi, afişler ve davet kartının gönderimi gerçek telefonda denenmedi.
 - Hava durumu, son dakika akışları (CNN Türk, Habertürk, bianet, Medyascope, Diken) ve telefon bildirimi yayında henüz denenmedi.
-- Uyarılar anlık değil: haberler saat başı kontrol edilir ve GitHub geciktirebilir.
+- Uyarılar anlık değil: haberler yarım saatte bir kontrol edilir ve GitHub geciktirebilir.
 - İstanbul'daki her etkinlik listelenmez. Passo ve Biletix sitelerinden veri çekilmez.
 - Sinema seansı yok; film adı ve seans arama bağlantısı var.
 - Ticketmaster kayıtlarında semt bilgisi yok.
@@ -258,7 +258,13 @@ RSS akışında mekân alanı olmadığı için bir kısım etkinlikte yer bilin
 - Selam açıldığı andaki saate göre yazılır: 05-12 Günaydın, 12-18 İyi günler, 18-23 İyi akşamlar, 23-05 İyi geceler.
 - Uygulamaya her dönüşte (ana ekrandan açma, sekmeye geri gelme) selam ve tarih yeniden hesaplanır; veri bir dakikadan eskiyse yenilenir.
 - Açık kalan uygulamada selam, tarih ve manzara evresi dakikada bir kontrol edilir, veri en çok 5 dakikada bir yenilenir.
-- Sunucu tarafında yayın turları (İstanbul saatiyle): 05:17, 06:17, 06:47, 07:47 ve 08:23–22:23 arası saat başı. GitHub zamanlayıcısı geç kalabildiği için sabah iki erken tur eklendi.
+- Sunucu tarafında yayın turları (İstanbul saatiyle): 05:17, 06:17, 06:47, 07:47 ve 08:23–22:53 arası yarım saatte bir (:23 ve :53). GitHub zamanlayıcısı geç kalabildiği için sabah iki erken tur eklendi.
 
 ## Gündem: ana kaynaklar
 Gündem sekmesinin üstünde Aposto (günün sesli bölümü ve son üç yazı), Medyascope (son üç haber) ve Bundle bağlantısı durur; altta karışık "Son dakika" listesi devam eder. Aynı haber iki yerde tekrarlanmaz. Bundle'ın herkese açık haber akışı olmadığı için yalnızca bağlantıdır; içeriği kazınmaz. Medyascope, "Haber kaynakları"ndan kapatılırsa üstteki bölümde de görünmez.
+
+## Haber özetleri
+Özet, haberin kendi RSS açıklamasından alınır; site sayfaları açılıp okunmaz. Aposto yazıları, Medyascope, Diken, bianet ve Habertürk özetli gelir. CNN Türk akışı çoğu haberde özet vermediği için o haberlerde yalnızca başlık ve bağlantı görünür.
+
+## Yedekle ve geri yükle
+Ayarlar > "Yedekle ve geri yükle". Kayıtlı etkinlikler, favoriler, gidilen yerler, eklediğin mekânlar, sanatçılar, tercihler, renk ve sabah saati tek bir `.json` dosyasına alınır; "gördüm" işaretleri ve geçici değerler alınmaz. iPhone'da dosya paylaşım sayfasından "Dosyalar"a kaydedilir. Geri yüklerken dosya doğrulanır: yalnızca Entracte yedeği, bilinen alanlar ve beklenen türler kabul edilir, 2 MB'tan büyük dosya reddedilir. Yedekteki bölümler telefondakilerin yerine geçer, yedekte olmayanlara dokunulmaz. Dosya hiçbir yere gönderilmez. Dışarıdan gelen bağlantılar yalnızca http(s) ise tıklanabilir olur.
