@@ -841,7 +841,10 @@
     const yazilar = (g.yazilar || []).filter((y) => B.guvenliUrl(y.url));
     const tumu = haberListesi();
     const kat = HABER_KATEGORILERI.includes(durum.haberKat) ? durum.haberKat : '';
-    const canli = tumu.filter((h) => !kat || (kat === 'İstanbul' ? h.ist : h.kat === kat));
+    /* Ana kaynaklar: Aposto (ses ve yazı) ile Medyascope üstte ayrı durur; aynı haber alttaki karışık listede tekrarlanmaz. */
+    const anaAposto = yazilar.slice(0, 3), anaMedya = tumu.filter((h) => h.kaynak === 'Medyascope').slice(0, 3);
+    const anaUrl = new Set([...anaAposto, ...anaMedya].map((h) => h.url));
+    const canli = tumu.filter((h) => !anaUrl.has(h.url) && (!kat || (kat === 'İstanbul' ? h.ist : h.kat === kat)));
     const yeniler = new Set(yeniHaberler().map((h) => h.url));
     /* Özeti olan haberde başlığa basınca kaynağın kısa özeti açılır; özeti yoksa başlık doğrudan haberi açar. */
     const baslikOgesi = (y) => {
@@ -859,11 +862,15 @@
     const gosterilen = canli.slice(0, durum.haberSayi);
     kutu.replaceChildren(...[
       el('h2', {}, sabah ? 'Sabah gündemi' : 'Gündem'),
+      el('p', { class: 'alt-yazi' }, 'Ana kaynaklar: Aposto, Medyascope ve Bundle.'),
       g.ses ? el('div', { class: 'gundem-ses' },
         el('p', { class: 'alt-yazi' }, [B.gun(g.ses.tarih) === bugun ? 'Bugünün bölümü' : 'Son bölüm: ' + uzunGun(B.gun(g.ses.tarih)), g.ses.kaynak].join(' · ')),
         el('h3', {}, g.ses.ad),
         sesUrl ? el('audio', { controls: true, preload: 'none', src: sesUrl, 'aria-label': 'Gündemi dinle' })
           : el('p', { class: 'alt-yazi' }, 'Örnekte ses yok. Yayında burada oynatıcı çıkar.')) : null,
+      anaAposto.length ? [el('p', { class: 'kaynak-baslik' }, 'Aposto'), satirlar(anaAposto, (t) => uzunGun(B.gun(t)))] : null,
+      anaMedya.length ? [el('p', { class: 'kaynak-baslik' }, 'Medyascope'), satirlar(anaMedya, haberZamani)] : null,
+      el('div', { class: 'sira' }, dis('Bundle’da oku', 'https://www.bundle.app', 'dugme'), dis('Aposto’yu aç', 'https://aposto.com', 'dugme'), dis('Medyascope’u aç', 'https://medyascope.tv', 'dugme')),
       tumu.length ? [el('h2', {}, 'Son dakika'),
         el('div', { class: 'cipler', role: 'group', 'aria-label': 'Haber türü' }, cip('Hepsi', !kat, () => kategoriSec('')),
           HABER_KATEGORILERI.map((k) => cip(k, kat === k, () => kategoriSec(kat === k ? '' : k)))),
@@ -872,9 +879,8 @@
         canli.length > gosterilen.length ? el('div', { class: 'sira' }, dugme(`Daha fazla (${canli.length - gosterilen.length})`, () => { durum.haberSayi += 15; gundemCiz(); }, 'hayalet')) : null,
         el('p', { class: 'alt-yazi' }, 'Başlık ve bağlantı kaynağın akışından gelir; haberin tamamı kaynağın sitesinde açılır. Tür ve “İstanbul” başlığa bakılarak tahmin edilir.'),
         el('div', { class: 'sira' }, dugme('Haber kaynakları', haberAyariAc, 'hayalet'))] : null,
-      yazilar.length ? [el('h2', {}, 'Okumalık'), satirlar(yazilar, (t) => uzunGun(B.gun(t)))] : null,
-      !g.ses && !tumu.length && !yazilar.length ? el('p', { class: 'bos' }, 'Gündem şu an alınamadı. Aşağıdan Bundle ya da Aposto’yu açabilirsin.') : null,
-      el('div', { class: 'sira' }, dis('Bundle’da oku', 'https://www.bundle.app', 'dugme'), dis('Aposto’yu aç', 'https://aposto.com', 'dugme'))
+      yazilar.length > 3 ? [el('h2', {}, 'Okumalık'), satirlar(yazilar.slice(3), (t) => uzunGun(B.gun(t)))] : null,
+      !g.ses && !tumu.length && !yazilar.length ? el('p', { class: 'bos' }, 'Gündem şu an alınamadı. Yukarıdaki bağlantılardan Bundle, Aposto ya da Medyascope’u açabilirsin.') : null
     ].flat().filter(Boolean));
   }
 

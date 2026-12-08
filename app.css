@@ -420,3 +420,4 @@ ol.kurulum li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align
 ol.kurulum li::before { content: counter(adim); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--yuzey); border: 1px solid var(--cizgi); font-weight: 700; color: var(--su); }
 ol.kurulum .simge-cizgi { width: 20px; height: 20px; vertical-align: -4px; }
 .yer.yok { color: var(--soluk); font-style: italic; }
+.kaynak-baslik { margin: 14px 0 2px; font-weight: 700; }

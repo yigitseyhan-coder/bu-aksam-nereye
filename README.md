@@ -259,3 +259,6 @@ RSS akışında mekân alanı olmadığı için bir kısım etkinlikte yer bilin
 - Uygulamaya her dönüşte (ana ekrandan açma, sekmeye geri gelme) selam ve tarih yeniden hesaplanır; veri bir dakikadan eskiyse yenilenir.
 - Açık kalan uygulamada selam, tarih ve manzara evresi dakikada bir kontrol edilir, veri en çok 5 dakikada bir yenilenir.
 - Sunucu tarafında yayın turları (İstanbul saatiyle): 05:17, 06:17, 06:47, 07:47 ve 08:23–22:23 arası saat başı. GitHub zamanlayıcısı geç kalabildiği için sabah iki erken tur eklendi.
+
+## Gündem: ana kaynaklar
+Gündem sekmesinin üstünde Aposto (günün sesli bölümü ve son üç yazı), Medyascope (son üç haber) ve Bundle bağlantısı durur; altta karışık "Son dakika" listesi devam eder. Aynı haber iki yerde tekrarlanmaz. Bundle'ın herkese açık haber akışı olmadığı için yalnızca bağlantıdır; içeriği kazınmaz. Medyascope, "Haber kaynakları"ndan kapatılırsa üstteki bölümde de görünmez.
