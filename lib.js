@@ -394,6 +394,23 @@
     return s >= 5 && s < 12 ? 'Günaydın' : s >= 12 && s < 18 ? 'İyi günler' : s >= 18 && s < 23 ? 'İyi akşamlar' : 'İyi geceler';
   };
 
+  /* Karşılamanın altındaki tek cümle: günün diliminden (gece, sabah, öğleden sonra, akşam) ve haftanın gününden seçilir.
+     Uygulama akşama özel değil: her saat ve her gün için bir cümle vardır. Pazartesi sabahı ve pazar akşamı haftaya yönlendirir. */
+  const GUN_SOZU = {
+    genel: { gece: 'Geç oldu. Yarına bakabilirsin.', sabah: 'Bugün şehirde neler olduğuna bak.', ogleden: 'Akşam için hâlâ vakit var.', aksam: 'Bu akşam için seçenekler burada.' },
+    1: { sabah: 'Yeni hafta başlıyor. Haftanın tamamı Hafta sekmesinde.' },
+    5: { sabah: 'Cuma. Hafta sonu planına şimdiden bakabilirsin.', ogleden: 'Hafta sonu için erken değil.', aksam: 'Cuma akşamı, şehir açık.', gece: 'Cuma gecesi. Yarın için de bakabilirsin.' },
+    6: { sabah: 'Cumartesi sabahı, acele yok.', ogleden: 'Cumartesi. Gün uzun.', aksam: 'Cumartesi akşamı için seçenekler burada.', gece: 'Cumartesi gecesi. Yarına da bakabilirsin.' },
+    0: { sabah: 'Pazar sabahı, sakin bir gün.', ogleden: 'Pazar. Matine vakti.', aksam: 'Pazar akşamı. Yeni haftanın planı Hafta sekmesinde.', gece: 'Pazar gecesi. Yarın hafta başlıyor.' }
+  };
+  function gunSozu(simdi) {
+    const s = Number(saat(simdi).slice(0, 2));
+    const dilimAdi = s < 5 ? 'gece' : s < 12 ? 'sabah' : s < 18 ? 'ogleden' : s < 23 ? 'aksam' : 'gece';
+    /* Gün, İstanbul takvim gününe göre alınır (gece yarısından sonra yeni gün sayılır). */
+    const hg = new Date(`${gun(simdi)}T12:00:00Z`).getUTCDay();
+    return GUN_SOZU[hg]?.[dilimAdi] || GUN_SOZU.genel[dilimAdi];
+  }
+
   /* Günün dilimi: etkinlikleri sabahtan geceye ayırır. */
   const dilim = (saatMetni) => {
     const s = Number(String(saatMetni).slice(0, 2));
@@ -493,5 +510,5 @@ function havaOzeti(hava, gun) {
     return { kayit: n('kayitli'), favori: n('favori'), gidilen: n('gidilen'), mekan: n('mekanlar'), sanatci: n('sanatcilar') };
   }
 
-  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir, kayitDegisikligi, hatirlatmaIcs, yedekHazirla, yedekCoz, yedekOzeti, YEDEK_ANAHTARLARI: Object.keys(YEDEK_TURLERI) };
+  g.BAN = { ILCELER, komikMi, gulmeSirasi, salonBul, gunlukBirlestir, sanatciEslesmesi, eslesebilir, afisUrl, aramaAdi, biletAramalari, spotifyListe, spotifyOge, havaTuru, gunEvresi, havaAdresi, havaDonustur, havaOzeti, dilim, selam, oneri, sade, cocukMu, kategoriBul, yaka, mesafeKm, gun, saat, gunEkle, gundeMi, tekillestir, guvenliUrl, haberTemiz, haberEtiketle, ulasimHaberiMi, haberOzeti, haberBirlestir, kayitDegisikligi, hatirlatmaIcs, gunSozu, yedekHazirla, yedekCoz, yedekOzeti, YEDEK_ANAHTARLARI: Object.keys(YEDEK_TURLERI) };
 })(globalThis);

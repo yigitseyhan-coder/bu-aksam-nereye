@@ -1,7 +1,7 @@
 /* Burayı kendine göre değiştir. Bu dosya yayımlanan sitede herkese görünür:
    özel bir şey yazma. Google anahtarını buraya elle yazma; yayın ayarı ekler (README). */
 window.BAN_CONFIG = {
-  motto: 'Akşamın perdesi aralansın.',
+  motto: 'Perde her gün açılır.',
   acilisNotu: {
     baslik: 'Seda,',
     metin: 'Bundan sonra “bugün ne yapsak?” sorusunun bir adresi var. İyi ki doğdun.',

@@ -268,3 +268,17 @@ Gündem sekmesinin üstünde Aposto (günün sesli bölümü ve son üç yazı),
 
 ## Yedekle ve geri yükle
 Ayarlar > "Yedekle ve geri yükle". Kayıtlı etkinlikler, favoriler, gidilen yerler, eklediğin mekânlar, sanatçılar, tercihler, renk ve sabah saati tek bir `.json` dosyasına alınır; "gördüm" işaretleri ve geçici değerler alınmaz. iPhone'da dosya paylaşım sayfasından "Dosyalar"a kaydedilir. Geri yüklerken dosya doğrulanır: yalnızca Entracte yedeği, bilinen alanlar ve beklenen türler kabul edilir, 2 MB'tan büyük dosya reddedilir. Yedekteki bölümler telefondakilerin yerine geçer, yedekte olmayanlara dokunulmaz. Dosya hiçbir yere gönderilmez. Dışarıdan gelen bağlantılar yalnızca http(s) ise tıklanabilir olur.
+
+## Dil ve kurgu: akşama özel değil, her gün
+Entracte günün her saatinde ve haftanın her gününde açılır. Metinler buna göre seçilir (`lib.js` içindeki `selam` ve `gunSozu`):
+
+- **Selam:** 05–12 Günaydın, 12–18 İyi günler, 18–23 İyi akşamlar, gece İyi geceler. Adın yanına virgülle eklenir ("Günaydın, Seda").
+- **Karşılama cümlesi:** selamın altında tek cümle. Gece "Geç oldu. Yarına bakabilirsin."; sabah "Bugün şehirde neler olduğuna bak."; öğleden sonra "Akşam için hâlâ vakit var."; akşam "Bu akşam için seçenekler burada."
+- **Haftanın günü:** cuma, cumartesi ve pazar kendi cümlelerini alır (cuma akşamı "Cuma akşamı, şehir açık.", pazar öğleden sonra "Pazar. Matine vakti."). Pazartesi sabahı ve pazar akşamı kullanıcıyı Hafta sekmesine yönlendirir.
+- **Sekmeler:** Bugün günün tamamını gösterir ve geçmiş etkinlikleri gizler; bugün bir şey kalmadıysa yarını önerir. Hafta, önümüzdeki günleri gün gün listeler.
+- **Motto:** "Perde her gün açılır." (`config.js` içinde değiştirilir.)
+
+Cümleler `GUN_SOZU` tablosundadır; yeni bir gün ya da dilim eklemek için o tabloya satır eklemek yeter, `npm test` her gün ve dilim için bir cümle olduğunu denetler.
+
+## Gündem kendini yeniler
+Gündem sekmesi açıkken 2 dakikada bir, diğer sekmelerde 5 dakikada bir veri kontrol edilir; sekmeye her girişte ve uygulama öne her geldiğinde de. Veri değişmişse ekran yeniden çizilir, yeni haberlerde "Yeni" rozeti çıkar. Haberlerin kendisi sunucuda yarım saatte bir derlendiği için "Son güncelleme" saati o derlemeyi gösterir. "Şimdi yenile" düğmesi beklemeden kontrol eder.

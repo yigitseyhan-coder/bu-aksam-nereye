@@ -70,4 +70,4 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 
 - Ulaşım sekmesi (2 Aralık 2026): canlı ulaşım haberleri + resmi sayfa bağlantıları (metro, Marmaray, Şehir Hatları, nöbetçi eczane, ATM araması). Saat ve eczane listesi bilerek saklanmıyor.
 - Kayıt değişiklik uyarısı, bilet hatırlatıcısı, "yakınıma haber ver" ve mekân erişimi araması (2 Aralık 2026). Uyarı yalnızca güvenilir veride verilir; erişim bilgisi saklanmaz, arama bağlantısı açılır.
-- Motto "Akşamın perdesi aralansın." ve iPhone ana ekran deneyimi (açılış ekranları, kurulum yönergesi, aşağı çekerek kapanan pencereler) eklendi (2 Aralık 2026). App Store sürümü bilerek yapılmadı.
+- Motto "Perde her gün açılır." ve iPhone ana ekran deneyimi (açılış ekranları, kurulum yönergesi, aşağı çekerek kapanan pencereler) eklendi (2 Aralık 2026). App Store sürümü bilerek yapılmadı.

@@ -423,3 +423,5 @@ ol.kurulum .simge-cizgi { width: 20px; height: 20px; vertical-align: -4px; }
 .kaynak-baslik { margin: 14px 0 2px; font-weight: 700; }
 .yedek-onay { margin: 12px 0; }
 .yedek-onay p { margin: 0 0 8px; }
+.manzara-yazi .gun-sozu { margin: 2px 0 10px; opacity: .9; }
+.guncel .metin-dugme { margin-left: 2px; }

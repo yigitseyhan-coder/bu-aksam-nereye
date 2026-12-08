@@ -627,6 +627,7 @@
     return el('section', { id: 'manzara', class: `manzara tur-${tur} evre-${evre}`, 'aria-label': 'Karşılama ve Kadıköy havası' }, resim,
       el('div', { class: 'manzara-yazi' },
         el('h2', {}, `${B.selam(B.saat(simdi))}${ad ? ', ' + ad : ''}`),
+        el('p', { class: 'gun-sozu' }, B.gunSozu(simdi)),
         taze || g ? el('div', { class: 'hava-ozet' },
           el('p', { class: 'derece' }, `${taze ? h.simdi.sicaklik : g.enYuksek}°`),
           el('div', {},
@@ -919,6 +920,9 @@
     kutu.replaceChildren(...[
       el('h2', {}, sabah ? 'Sabah gündemi' : 'Gündem'),
       el('p', { class: 'alt-yazi' }, 'Ana kaynaklar: Aposto, Medyascope ve Bundle.'),
+      /* Gündem açıkken kendini yeniler; veri sunucuda yarım saatte bir derlenir, burada o saat görünür. */
+      el('p', { class: 'alt-yazi guncel' }, durum.veri.uretildi ? `Son güncelleme ${B.saat(durum.veri.uretildi)}. Açıkken kendini yeniler. ` : '',
+        el('button', { type: 'button', class: 'metin-dugme', onclick: () => { yukleYenile(false, 0); } }, 'Şimdi yenile')),
       g.ses ? el('div', { class: 'gundem-ses' },
         el('p', { class: 'alt-yazi' }, [B.gun(g.ses.tarih) === bugun ? 'Bugünün bölümü' : 'Son bölüm: ' + uzunGun(B.gun(g.ses.tarih)), g.ses.kaynak].join(' · ')),
         el('h3', {}, g.ses.ad),
@@ -1762,7 +1766,7 @@
       (durum.veri.filmler || []).length ? el('p', {}, 'Film listesi TMDB API kullanır; TMDB tarafından onaylanmış ya da sertifikalanmış değildir.') : '');
   }
 
-  function sekmeAc(ad) { durum.sekme = ad; ciz(); window.scrollTo(0, 0); }
+  function sekmeAc(ad) { durum.sekme = ad; ciz(); window.scrollTo(0, 0); if (ad === 'gundem') yukleYenile(true, 60e3); }
   document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => sekmeAc(b.dataset.sekme)));
   $('ayar-ac').addEventListener('click', ayarAc);
   $('kayit-ac').addEventListener('click', kayitAc);
@@ -1784,8 +1788,8 @@
     document.addEventListener('visibilitychange', doneldi);
     window.addEventListener('pageshow', (o) => { if (o.persisted) doneldi(); });
     window.addEventListener('focus', doneldi);
-    /* Açık kalan uygulamada selam, gün evresi ve tarih dakikada bir kontrol edilir; veri en çok 5 dakikada bir yenilenir. */
-    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true, 5 * 60e3); }, 60e3);
+    /* Açık kalan uygulamada selam, gün evresi ve tarih dakikada bir kontrol edilir; veri en çok 5 dakikada bir (Gündem açıkken 2 dakikada bir) yenilenir. */
+    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true, (durum.sekme === 'gundem' ? 2 : 5) * 60e3); }, 60e3);
   });
   /* Ekranın zamana bağlı kısmı: gün, selam (sabah/gün/akşam/gece) ve manzara evresi. Değişince ekran yeniden çizilir. */
   const zamanAnahtari = () => `${B.gun(Date.now())}|${B.selam(B.saat(Date.now()))}|${B.gunEvresi(Date.now())}`;

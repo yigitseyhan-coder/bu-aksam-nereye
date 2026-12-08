@@ -564,3 +564,21 @@ test('yedek: bozuk, yabancı ya da zararlı dosya reddedilir ya da süzülür', 
   assert.deepEqual(c.veri, { favori: ['a'] });
   assert.equal({}.x, undefined);
 });
+
+test('karşılama cümlesi günün diliminden ve haftanın gününden seçilir', () => {
+  const ist = (g, sa) => Date.parse(`2026-12-${g}T${sa}:00+03:00`);
+  /* 8 Aralık 2026 salı, 11 cuma, 12 cumartesi, 13 pazar, 14 pazartesi */
+  assert.equal(B.gunSozu(ist('08', '09:00')), 'Bugün şehirde neler olduğuna bak.');
+  assert.equal(B.gunSozu(ist('08', '14:00')), 'Akşam için hâlâ vakit var.');
+  assert.equal(B.gunSozu(ist('08', '20:00')), 'Bu akşam için seçenekler burada.');
+  assert.equal(B.gunSozu(ist('08', '23:30')), 'Geç oldu. Yarına bakabilirsin.');
+  assert.equal(B.gunSozu(ist('08', '02:00')), 'Geç oldu. Yarına bakabilirsin.');
+  assert.equal(B.gunSozu(ist('11', '20:00')), 'Cuma akşamı, şehir açık.');
+  assert.equal(B.gunSozu(ist('12', '10:00')), 'Cumartesi sabahı, acele yok.');
+  assert.match(B.gunSozu(ist('13', '15:00')), /Matine/);
+  assert.match(B.gunSozu(ist('13', '19:00')), /Hafta sekmesinde/);
+  assert.match(B.gunSozu(ist('14', '08:00')), /Hafta sekmesinde/);
+  assert.equal(B.gunSozu(ist('14', '15:00')), 'Akşam için hâlâ vakit var.');
+  /* Her gün ve her dilim için boş olmayan bir cümle vardır. */
+  for (let g = 7; g <= 13; g++) for (const sa of ['03', '08', '14', '20', '23']) assert.ok(B.gunSozu(ist(String(g).padStart(2, '0'), `${sa}:00`)).length > 10);
+});
