@@ -526,3 +526,9 @@ test('bilet hatırlatıcısı .ics: İstanbul saati UTC’ye çevrilir, hatırla
   assert.equal(B.hatirlatmaIcs({ id: 'x', ad: 'A' }, 'yanlış', '12:00', 0), null);
   assert.ok(!B.hatirlatmaIcs({ id: 'x', ad: 'A', url: 'javascript:alert(1)' }, '2026-12-03', '12:00', 0).includes('javascript'));
 });
+
+test('selam günün saatine göre değişir', () => {
+  const S = (s) => B.selam(s);
+  assert.deepEqual(['04:59', '05:00', '11:59', '12:00', '17:59', '18:00', '22:59', '23:00', '00:30'].map(S),
+    ['İyi geceler', 'Günaydın', 'Günaydın', 'İyi günler', 'İyi günler', 'İyi akşamlar', 'İyi akşamlar', 'İyi geceler', 'İyi geceler']);
+});

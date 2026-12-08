@@ -253,3 +253,9 @@ Uygulamanın adı Entracte (Fransızca "perde arası"). Logo bu projeye özgü �
 
 ## Yeri olmayan etkinlikler
 RSS akışında mekân alanı olmadığı için bir kısım etkinlikte yer bilinmiyor. Satırda "Yer listede yok" yazar; ayrıntıda "Listede yok. Etkinliğin sayfasında yer bilgisi olabilir." notu ve etkinlik sayfası bağlantısı bulunur. Kalıcı çözüm `ETKINLIK_TOKEN` (API) almaktır; başvuru etkinlik.io/yayinci-agi.
+
+## Selam ve yenileme
+- Selam açıldığı andaki saate göre yazılır: 05-12 Günaydın, 12-18 İyi günler, 18-23 İyi akşamlar, 23-05 İyi geceler.
+- Uygulamaya her dönüşte (ana ekrandan açma, sekmeye geri gelme) selam ve tarih yeniden hesaplanır; veri bir dakikadan eskiyse yenilenir.
+- Açık kalan uygulamada selam, tarih ve manzara evresi dakikada bir kontrol edilir, veri en çok 5 dakikada bir yenilenir.
+- Sunucu tarafında yayın turları (İstanbul saatiyle): 05:17, 06:17, 06:47, 07:47 ve 08:23–22:23 arası saat başı. GitHub zamanlayıcısı geç kalabildiği için sabah iki erken tur eklendi.

@@ -138,7 +138,7 @@
 
   /* ---------- veri ---------- */
   async function json(yol) {
-    const r = await fetch(yol, { cache: 'no-store' });
+    const r = await fetch(yol, { cache: 'no-cache' }); /* her seferinde sunucuya sorulur; değişmediyse dosya yeniden inmez */
     if (!r.ok) { const h = new Error('HTTP ' + r.status); h.status = r.status; throw h; }
     return r.json();
   }
@@ -1717,20 +1717,29 @@
     } else if (!ONIZLEME && !depo.al('not-goruldu', false)) notGoster();
     else if (!ONIZLEME && kurulumGerekli()) setTimeout(() => { if (!pencere.open) kurulumAc(true); }, 1500);
     /* Uygulama açık kalırsa gün değişimini yakala. */
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !pencere.open) yukleYenile(); });
-    /* Açık kalan uygulamada yeni haber ve hava: ekran yalnızca veri ya da gün değiştiyse yeniden çizilir. */
-    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true); }, 5 * 60e3);
+    /* Uygulamaya her dönüşte (ana ekrandan açma, sekmeye geri gelme) selam yeniden hesaplanır, veri bir dakikadan eskiyse yenilenir. */
+    const doneldi = () => { if (!document.hidden) yukleYenile(false, 60e3); };
+    document.addEventListener('visibilitychange', doneldi);
+    window.addEventListener('pageshow', (o) => { if (o.persisted) doneldi(); });
+    window.addEventListener('focus', doneldi);
+    /* Açık kalan uygulamada selam, gün evresi ve tarih dakikada bir kontrol edilir; veri en çok 5 dakikada bir yenilenir. */
+    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true, 5 * 60e3); }, 60e3);
   });
-  let sonYenileme = Date.now(), cizilenGun = B.gun(Date.now());
-  async function yukleYenile(sessiz = false) {
-    if (Date.now() - sonYenileme < 10 * 60e3) return;
-    sonYenileme = Date.now();
-    const onceki = durum.veri.uretildi;
-    await yukle();
-    if (!sessiz || durum.veri.uretildi !== onceki || cizilenGun !== B.gun(Date.now())) {
-      cizilenGun = B.gun(Date.now()); $('tarih').textContent = uzunGun(cizilenGun); ciz(); altBilgi();
-    }
-    havaYukle(); canliUyari();
+  /* Ekranın zamana bağlı kısmı: gün, selam (sabah/gün/akşam/gece) ve manzara evresi. Değişince ekran yeniden çizilir. */
+  const zamanAnahtari = () => `${B.gun(Date.now())}|${B.selam(B.saat(Date.now()))}|${B.gunEvresi(Date.now())}`;
+  let sonYenileme = Date.now(), cizilenAnahtar = zamanAnahtari(), yenileniyor = false;
+  async function yukleYenile(sessiz = false, aralik = 60e3) {
+    if (yenileniyor) return;
+    yenileniyor = true;
+    try {
+      const onceki = durum.veri.uretildi, veriYenilenecek = Date.now() - sonYenileme >= aralik;
+      if (veriYenilenecek) { sonYenileme = Date.now(); await yukle(); }
+      const anahtar = zamanAnahtari();
+      if (!sessiz || durum.veri.uretildi !== onceki || anahtar !== cizilenAnahtar) {
+        cizilenAnahtar = anahtar; $('tarih').textContent = uzunGun(B.gun(Date.now())); ciz(); altBilgi();
+      }
+      if (veriYenilenecek) { havaYukle(); canliUyari(); }
+    } finally { yenileniyor = false; }
   }
 
   if (!ONIZLEME && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
