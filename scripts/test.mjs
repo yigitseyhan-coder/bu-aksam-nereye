@@ -394,7 +394,7 @@ test('çalma listesi yalnızca Spotify bağlantısından okunur', () => {
     assert.equal(B.spotifyListe(kotu), null, kotu);
 });
 
-test('derleme hediye listesini yalnızca dist içine yazar', async () => {
+test('derleme çalma listesini yalnızca dist içine yazar', async () => {
   const kok = new URL('..', import.meta.url);
   const once = await readFile(new URL('config.js', kok), 'utf8');
   const { execFileSync } = await import('node:child_process');
@@ -405,7 +405,7 @@ test('derleme hediye listesini yalnızca dist içine yazar', async () => {
   execFileSync(process.execPath, [path.join(kopya, 'scripts', 'build.mjs')], { env: { ...process.env, CALMA_LISTESI: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M' } });
   const cikti = await readFile(path.join(kopya, 'dist', 'config.js'), 'utf8');
   const ortam = {}; new Function('window', cikti)(ortam);
-  assert.equal(ortam.BAN_CONFIG.calmaListesi.baslik, 'Sana bir liste');
+  assert.equal(ortam.BAN_CONFIG.calmaListesi.baslik, 'Çalma listem');
   assert.ok(B.spotifyListe(ortam.BAN_CONFIG.calmaListesi.adres));
   for (const d of ['index.html', 'app.js', 'lib.js']) assert.ok(existsSync(path.join(kopya, 'dist', d)), d);
   /* Sayfadaki her stil ve kod adresi, o dosyanın içeriğine bağlı bir sürüm izi taşır. */

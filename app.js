@@ -68,7 +68,7 @@
     sanatcilar: [].concat(depo.al('sanatcilar', [])).filter((s) => typeof s?.ad === 'string'),
     calmam: depo.al('calmam', ''),
     spAcik: '',
-    tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.seda),
+    tercih: depo.al('tercih', null) || Object.assign({ turler: [], ilceler: [], kelimeler: [] }, C.profil),
     filtre: Object.assign({ kategori: '', yaka: '', ilce: '', mekan: '', ucretsiz: false, ara: '' }, depo.al('filtre', {}), { ara: '' }),
     mekanFiltre: '',
     haberKapali: [].concat(depo.al('haberKapali', [])).filter((x) => typeof x === 'string'),
@@ -188,8 +188,7 @@
       oge('Haber kaynakları', 'Son dakika için hangi siteler', haberAyariAc),
       oge('Renk', RENKLER[document.documentElement.dataset.renk]?.ad || '', renkAc),
       oge('Yedekle ve geri yükle', 'Kaydettiklerini dosyaya al, yeni telefonda geri getir', yedekAc),
-      !simgedenAcik() && /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? oge('Ana ekrana ekle', 'Uygulama gibi tam ekran açılır', () => kurulumAc(false)) : null,
-      oge('Notu oku', 'Açılış notu', notGoster)));
+      !simgedenAcik() && /iP(hone|ad|od)|Android/.test(navigator.userAgent) ? oge('Ana ekrana ekle', 'Uygulama gibi tam ekran açılır', () => kurulumAc(false)) : null));
   }
 
   /* ---------- veri ---------- */
@@ -245,7 +244,7 @@
   const pencere = $('pencere');
   function pencereAc(baslik, ...icerik) {
     ipucuKapat();
-    pencere.classList.remove('hediye', 'kurulum-pencere');
+    pencere.classList.remove('kurulum-pencere');
     $('pencere-ic').replaceChildren(
       el('div', { class: 'tutamac', 'aria-hidden': 'true' }),
       dugme('Kapat', () => pencere.close(), 'hayalet kapat'),
@@ -272,19 +271,6 @@
   })();
   const alert2 = (baslik, metin) => pencereAc(baslik, el('p', {}, metin));
   pencere.addEventListener('click', (o) => { if (o.target === pencere) pencere.close(); });
-  /* Açılış notu ancak kapatılınca görülmüş sayılır. */
-  pencere.addEventListener('close', () => { if (pencere.classList.contains('hediye')) depo.yaz('not-goruldu', true); });
-
-  function notGoster() {
-    const n = C.acilisNotu || {};
-    const evre = B.gunEvresi(Date.now());
-    const resim = el('div', { class: `manzara hediye-resim tur-parcali evre-${evre}`, 'aria-hidden': 'true' });
-    resim.innerHTML = window.BAN_MANZARA.manzara('parcali', evre); /* sabit çizim */
-    pencereAc(n.baslik || 'Merhaba', el('p', { class: 'not-metni' }, n.metin || ''), n.imza ? el('p', {}, n.imza) : null,
-      el('div', { class: 'sira' }, dugme('Güne bak', () => pencere.close(), 'ana genis')));
-    pencere.classList.add('hediye');
-    $('pencere-ic').prepend(resim);
-  }
 
   /* ---------- etkinlikler ---------- */
   function uyar(e) {
@@ -619,7 +605,7 @@
 
   /* Üç saatten eski sıcaklık "şu an" gibi gösterilmez; o zaman günün tahmini yazılır. */
   function manzaraKarti() {
-    const simdi = Date.now(), bugun = B.gun(simdi), ad = C.seda?.ad || '';
+    const simdi = Date.now(), bugun = B.gun(simdi), ad = C.profil?.ad || '';
     const h = durum.hava, g = h?.gunler?.find((x) => x.gun === bugun), taze = havaTaze(h);
     const tur = B.havaTuru(taze ? h.simdi.kod : g?.kod), evre = B.gunEvresi(simdi);
     const resim = el('div', { class: 'manzara-resim', 'aria-hidden': 'true' });
@@ -636,7 +622,7 @@
           : el('p', { class: 'hava-satiri' }, `${HAVA_YERI.ad} havası şu an alınamadı.`),
         el('div', { class: 'manzara-dugmeler' },
           h && (taze || g) ? el('button', { type: 'button', class: 'hava-dugme', onclick: havaAc }, '5 günlük hava') : null,
-          calmaVar() ? el('button', { type: 'button', class: 'hava-dugme', onclick: calmaAc }, C.calmaListesi?.baslik || 'Sana bir liste') : null)));
+          calmaVar() ? el('button', { type: 'button', class: 'hava-dugme', onclick: calmaAc }, C.calmaListesi?.baslik || 'Çalma listem') : null)));
   }
 
   function oneriBolumu() {
@@ -865,7 +851,7 @@
       el('div', { class: 'ekle-satiri' }, girdi, dugme('Ekle', ekle, 'ana')), uyari);
   }
 
-  /* Hediye çalma listesi manzaradaki düğmeyle açılır. Ayrı bir bölümde durur; ekran yenilenince müzik kesilmez. */
+  /* Çalma listesi manzaradaki düğmeyle açılır. Ayrı bir bölümde durur; ekran yenilenince müzik kesilmez. */
   const calmaListesi = () => B.spotifyListe(C.calmaListesi?.adres);
   const calmaVar = () => !!calmaListesi() || ONIZLEME;
   function calmaCiz() {
@@ -873,7 +859,7 @@
     kutu.hidden = durum.sekme !== 'bugun' || !kutu.childElementCount;
   }
   function calmaAc() {
-    const kutu = $('calma'), liste = calmaListesi(), baslik = C.calmaListesi?.baslik || 'Sana bir liste';
+    const kutu = $('calma'), liste = calmaListesi(), baslik = C.calmaListesi?.baslik || 'Çalma listem';
     if (!kutu.childElementCount) {
       kutu.append(el('div', { class: 'calma-ust' }, el('h2', {}, baslik),
         dugme('Listeyi kapat', () => { kutu.replaceChildren(); kutu.hidden = true; }, 'hayalet')),
@@ -1778,10 +1764,9 @@
     const gelen = location.hash.startsWith('#liste=') ? location.hash : '';
     if (gelen) {
       history.replaceState(null, '', location.pathname);
-      pencereAc('Sana bir liste geldi', el('p', {}, 'Bu mekânları listene eklemek ister misin?'),
+      pencereAc('Sana bir liste gönderilmiş', el('p', {}, 'Bu mekânları listene eklemek ister misin?'),
         el('div', { class: 'sira' }, dugme('Listeye ekle', () => iceAktar(gelen), 'ana')));
-    } else if (!ONIZLEME && !depo.al('not-goruldu', false)) notGoster();
-    else if (!ONIZLEME && kurulumGerekli()) setTimeout(() => { if (!pencere.open) kurulumAc(true); }, 1500);
+    } else if (!ONIZLEME && kurulumGerekli()) setTimeout(() => { if (!pencere.open) kurulumAc(true); }, 1500);
     /* Uygulama açık kalırsa gün değişimini yakala. */
     /* Uygulamaya her dönüşte (ana ekrandan açma, sekmeye geri gelme) selam yeniden hesaplanır, veri bir dakikadan eskiyse yenilenir. */
     const doneldi = () => { if (!document.hidden) yukleYenile(false, 60e3); };

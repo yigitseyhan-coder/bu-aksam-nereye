@@ -11,7 +11,7 @@ Merhaba,
 
 Ben [Ad Soyad]. Etkinlik.io yayıncı ağına başvurmak istiyorum.
 
-**Ne yapıyorum:** Entracte adlı, kâr amacı gütmeyen küçük bir web uygulaması hazırladım. Bir arkadaşıma hediye olarak başladı; İstanbul'da o gün ve hafta içinde hangi etkinlik olduğunu, hava durumunu ve yolculuk bilgisini tek ekranda gösteriyor. Reklam yok, üyelik yok, ücret yok, kullanıcı verisi toplamıyor. Uygulamanın adresi: https://yigitseyhan-coder.github.io/bu-aksam-nereye/
+**Ne yapıyorum:** Entracte adlı, kâr amacı gütmeyen küçük bir web uygulaması hazırladım. İstanbul'da o gün ve hafta içinde hangi etkinlik olduğunu, hava durumunu ve yolculuk bilgisini tek ekranda gösteriyor. Reklam yok, üyelik yok, ücret yok, kullanıcı verisi toplamıyor. Uygulamanın adresi: https://yigitseyhan-coder.github.io/bu-aksam-nereye/
 
 **Etkinlik.io verisini nasıl kullanacağım:**
 - Yalnızca İstanbul etkinliklerini (ad, tarih, saat, mekân, tür) günde en fazla yaklaşık 40 kez (yarım saatte bir), tek bir sunucu işinden çekeceğim. Kullanıcıların telefonları API'ye doğrudan istek atmayacak.

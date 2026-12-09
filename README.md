@@ -11,7 +11,7 @@ Bilgisayarda Node 22.9 ya da yenisi gerekir. Bu klasörde:
 `http://localhost:8080` adresini aç. `npm run veri` çalıştırılmadıysa **örnek veri** görünür.
 
 ## Kendine göre değiştir
-- `config.js`: açılış notu ve imza.
+- `config.js`: motto, başlangıç ayarları (`profil`), hava noktası, renk, çalma listesi.
 - `data/mekanlar.json`: ikinizin ortak başlangıç listesi. Örnek kayıt:
 
       [{ "id": "yer-1", "ad": "Mekân adı", "tur": "Bar", "semt": "Moda",
@@ -109,7 +109,7 @@ Etkinlik afişi kullanılmaz. Uygulama bağlantısı paylaşılınca `icons/oniz
   sayısıyla üstte, diğerleri altta listelenir. Sahne seçilince gün sekmesine bakılmaz, önümüzdeki 8 günün hepsi gün gün gösterilir.
   Salonu bilinmeyen etkinlikler (kaynakta yaklaşık %40'ında mekân vardır) bu görünümde çıkmaz; boşsa Google, Biletix ve Passo
   arama bağlantıları verilir. Mekânlar sekmesindeki "Etkinlikleri" düğmesi aynı seçimi açar.
-- Ad `config.js` → `seda.ad`. Selam saate göre değişir; ruh hali seçimi o gün için o telefonda saklanır.
+- İstersen `config.js` → `profil.ad` ile selamın yanına bir ad eklenir; boşsa yalnızca selam görünür. Selam saate göre değişir; ruh hali seçimi o gün için o telefonda saklanır.
 - "Gülmek istiyorum": önce stand-up ve komedi, sonra film, sonra diğer sahne oyunları. Komedi, ad ya da duyurudaki
   sözcüklerden (komedi, kahkaha, stand up, açık mikrofon…) tahmin edilir; yanılabilir.
 - Mekân yazıları (rehberler dahil, yalnız yeni açılanlar değil) Oggusto'nun sitesinde duyurduğu RSS akışından otomatik gelir (yalnızca başlık, bağlantı, tarih).
@@ -126,7 +126,7 @@ GUST Font License), metinde Outfit (SIL OFL). Lisans metinleri aynı klasörde.
 
 ## Ekranlar
 Altta dört bölüm: **Bugün** (Kadıköy manzarası, günün önerisi, gündem özeti, bugünün listesi), **Hafta** (gün seçerek),
-**Gündem**, **Mekânlar**. Üstte zil (uyarılar) ve ayarlar (tercihler, uyarılar, renk, açılış notu).
+**Gündem**, **Mekânlar**. Üstte zil (uyarılar) ve ayarlar (tercihler, uyarılar, renk, yedek).
 
 ## Tüm gün ve gündem
 - Etkinlikler Sabah, Öğleden sonra, Akşam olarak ayrılır; uzun bölümlerde ilk 8 etkinlik görünür, kalanı düğmeyle açılır.
@@ -174,7 +174,7 @@ Yalnızca başlık, saat ve bağlantı alınır; haber kaynağın kendi sitesind
 ## Sana göre
 "Tercihlerim" (tür, ilçe, sanatçı/konu), kalp ile kaydedilenler, "Buna gittik" işaretleri ve `mekanlar.json`
 içindeki `"gittik": true` yerler puanlanır. Mekâna yakınlık yalnızca yer bilgisi varsa hesaplanır.
-Seçimler her telefonda ayrı saklanır. Başlangıç ayarı: `config.js` → `seda` (herkese açıktır).
+Seçimler her telefonda ayrı saklanır. Başlangıç ayarı: `config.js` → `profil` (herkese açıktır).
 
 ## Uygulama bağlantıları
 Davet kartı, WhatsApp, Google Takvim, telefon takvimi (.ics), Google Haritalar, Apple Haritalar,
@@ -187,7 +187,7 @@ konserlerde Spotify, filmlerde Letterboxd. Hiçbir hesap bağlanmaz; ilgili uygu
 | `ETKINLIK_TOKEN` | etkinlik.io/yayinci-agi (ücretsiz, başvuru onayı gerekir) | Hayır. Mekân, ilçe ve bilet bağlantısı ekler |
 | `GOOGLE_MAPS_KEY` | Google Cloud: "Maps JavaScript API" ve "Places API (New)" | Hayır. Yoksa Google Haritalar arama bağlantıları çalışır |
 | `GOOGLE_MAP_ID` | Google Cloud, harita kimliği | Hayır |
-| `CALMA_LISTESI` (variable) | Spotify çalma listesi bağlantısı | Hayır. Hediye listesi |
+| `CALMA_LISTESI` (variable) | Spotify çalma listesi bağlantısı | Hayır. Çalma listesi |
 | `TMDB_TOKEN` | themoviedb.org (okuma erişim anahtarı) | Hayır. Vizyondaki filmler |
 | `IG_USER_ID`, `IG_TOKEN` | Meta geliştirici hesabı, profesyonel Instagram hesabı | Hayır. Mekânın son paylaşımı |
 
@@ -214,7 +214,7 @@ Google haritayı bilgisayarda denemek için: `npm run build`, ardından `node sc
 4. Actions sekmesinden işi çalıştır. Sonrasında 06:47 ile 22:53 arasında yaklaşık yarım saatte bir kendi güncellenir.
 
 Bilmen gerekenler:
-- Ücretsiz hesapta Pages için depo herkese açık olmalı. Açılış notu ve `mekanlar.json` herkesçe okunabilir; özel şey yazma.
+- Ücretsiz hesapta Pages için depo herkese açık olmalı. `config.js` ve `mekanlar.json` herkesçe okunabilir; özel şey yazma.
 - Herkese açık depoda 60 gün hiç hareket olmazsa GitHub zamanlanmış işi durdurur. Actions sekmesinden yeniden aç.
 
 ## Telefona ekle
@@ -247,9 +247,9 @@ Uygulamanın adı Entracte (Fransızca "perde arası"). Logo bu projeye özgü �
 ## Uygulama gibi kullanım (iPhone ana ekranı)
 - Motto `config.js` → `motto` alanında; başlıkta, açılış ekranında ve bağlantı önizlemesinde görünür.
 - Ana ekrana eklenince tam ekran açılır; `viewport-fit=cover`, `apple-mobile-web-app-*` etiketleri ve 11 iPhone boyutu için açılış ekranı (`icons/acilis-*.png`, logodan üretildi) var.
-- iPhone'da Safari'den ilk açılışta (açılış notundan sonra) "Ana ekrana ekle" adımları bir kez gösterilir; Ayarlar'dan da açılır. Safari ve ana ekran uygulaması ayrı depolama kullanır; kayıtlar aktarılmaz, bu yüzden yönerge bunu söyler.
+- iPhone'da Safari'den ilk açılışta "Ana ekrana ekle" adımları bir kez gösterilir; Ayarlar'dan da açılır. Safari ve ana ekran uygulaması ayrı depolama kullanır; kayıtlar aktarılmaz, bu yüzden yönerge bunu söyler.
 - Pencereler aşağı çekilerek kapanır; düğmelere basınca küçülme geri bildirimi, istemeden metin seçme ve dokunma vurgusu kapalı.
-- App Store'a koymak ücretli Apple geliştirici hesabı, Mac ve Xcode ister; ayrıca paketleme aracı bağımlılık olur. Tek kişilik hediye için ana ekran uygulaması yeterli seçim olarak bırakıldı.
+- App Store'a koymak ücretli Apple geliştirici hesabı, Mac ve Xcode ister; ayrıca paketleme aracı bağımlılık olur. Kişisel kullanım için ana ekran uygulaması yeterli seçim olarak bırakıldı.
 
 ## Yeri olmayan etkinlikler
 RSS akışında mekân alanı olmadığı için bir kısım etkinlikte yer bilinmiyor. Satırda "Yer listede yok" yazar; ayrıntıda "Listede yok. Etkinliğin sayfasında yer bilgisi olabilir." notu ve etkinlik sayfası bağlantısı bulunur. Kalıcı çözüm `ETKINLIK_TOKEN` (API) almaktır; başvuru etkinlik.io/yayinci-agi.
@@ -272,7 +272,7 @@ Ayarlar > "Yedekle ve geri yükle". Kayıtlı etkinlikler, favoriler, gidilen ye
 ## Dil ve kurgu: akşama özel değil, her gün
 Entracte günün her saatinde ve haftanın her gününde açılır. Metinler buna göre seçilir (`lib.js` içindeki `selam` ve `gunSozu`):
 
-- **Selam:** 05–12 Günaydın, 12–18 İyi günler, 18–23 İyi akşamlar, gece İyi geceler. Adın yanına virgülle eklenir ("Günaydın, Seda").
+- **Selam:** 05–12 Günaydın, 12–18 İyi günler, 18–23 İyi akşamlar, gece İyi geceler. `profil.ad` doluysa adın yanına virgülle eklenir ("Günaydın, Ece"); boşsa yalnızca selam görünür.
 - **Karşılama cümlesi:** selamın altında tek cümle. Gece "Geç oldu. Yarına bakabilirsin."; sabah "Bugün şehirde neler olduğuna bak."; öğleden sonra "Akşam için hâlâ vakit var."; akşam "Bu akşam için seçenekler burada."
 - **Haftanın günü:** cuma, cumartesi ve pazar kendi cümlelerini alır (cuma akşamı "Cuma akşamı, şehir açık.", pazar öğleden sonra "Pazar. Matine vakti."). Pazartesi sabahı ve pazar akşamı kullanıcıyı Hafta sekmesine yönlendirir.
 - **Sekmeler:** Bugün günün tamamını gösterir ve geçmiş etkinlikleri gizler; bugün bir şey kalmadıysa yarını önerir. Hafta, önümüzdeki günleri gün gün listeler.

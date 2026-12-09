@@ -272,8 +272,6 @@ dialog::backdrop { background: rgb(20 5 25 / .6); }
 #pencere-ic { padding: 20px 20px calc(28px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 #pencere-baslik { margin-top: 6px; }
 .dugme.kapat { position: sticky; top: 10px; z-index: 2; float: right; margin: 0 0 8px 12px; background: var(--zemin); box-shadow: 0 0 0 4px var(--zemin); }
-.hediye .dugme.kapat { display: none; }
-.hediye-resim { height: 190px; height: min(190px, 28vh); margin-bottom: 14px; }
 .menu { clear: both; display: grid; gap: 8px; padding-top: 12px; }
 .menu button, .renk { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; background: var(--yuzey); border: 1.5px solid var(--cizgi); border-radius: 18px; font-weight: 600; }
 .menu button { flex-direction: column; align-items: flex-start; gap: 0; }

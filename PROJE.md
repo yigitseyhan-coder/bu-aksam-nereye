@@ -1,4 +1,4 @@
-# Entracte (Seda'ya doğum günü hediyesi)
+# Entracte (İstanbul etkinlik, hava ve gündem uygulaması)
 
 Uygulamanın adı Entracte (Fransızca "perde arası"; eski adı Matine Suare); depo ve adres `bu-aksam-nereye` olarak kaldı. Logo: kendi çizimimiz, `icons/logo.svg` (altın kemerli sahne ve yana çekilmiş bordo perdeler).
 
@@ -15,12 +15,12 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 3. Filtreler: Konser, Tiyatro, Sinema/Film, Stand-up, Sergi, Festival, Spor, Diğer; Avrupa/Anadolu yakası; semt; ücretsiz.
 4. **Etkinlik detayı**: ad, saat, mekân, görsel, kaynak adı, **"Bilet al"** butonu (kaynağın kendi sayfasına gider), "Yakınında ne yenir?".
 5. **Mekânlar**: bizim listemiz (gittik / gideceğiz, kendi notumuz, "burada bunu ye").
-6. Açılış notu: Seda'ya kısa bir mesaj (metin ayar dosyasından gelsin).
+6. Karşılama: günün saatine ve haftanın gününe göre selam ve tek cümle (ayrıntı README'de).
 
 Çocuk etkinlikleri gösterilmeyecek: çocuk/aile kategorilerini ve "çocuk, bebek, kids, ebeveyn" gibi anahtar kelimeleri ele. Elenenler bir kayıt dosyasına yazılsın ki yanlış eleme kontrol edilebilsin.
 
 7. **Spotify sekmesi**: hesap bağlanmaz. Spotify açılır; sevilen sanatçılar elle eklenir ve konserleri öne çıkar; kendi çalma listesi gömülür. Etkinlik afişleri kaynağın adresinden gösterilir.
-8. **Hediye çalma listesi** ve **davet kartı** (hikâye boyutunda görsel).
+8. **Çalma listesi** ve **davet kartı** (hikâye boyutunda görsel).
 
 ## 3. Veri kaynakları
 
@@ -59,7 +59,7 @@ Claude Code için proje tarifi. Kullanıcı arayüzü tamamen Türkçe olacak.
 ## 5. Aşamalar (her aşamanın sonunda dur ve göster)
 1. Tek kaynakla "Bugün" ve "Bu hafta" ekranları, çocuk filtresi, bilet butonu. Önce gerçek anahtar olmadan, açıkça "ÖRNEK" etiketli verilerle çalışsın.
 2. İkinci kaynak, tekilleştirme, filtreler.
-3. Mekânlar, yakınımda önerisi, ortak liste, açılış notu.
+3. Mekânlar, yakınımda önerisi, ortak liste.
 4. Yayınlama, telefona ekleme, (isteğe bağlı) Instagram.
 
 ## 6. Bitti sayılması için
