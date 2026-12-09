@@ -695,6 +695,14 @@
   }
   const haberZamani = (t) => (B.gun(t) === B.gun(Date.now()) ? '' : uzunGun(B.gun(t)) + ' ') + B.saat(t);
 
+  /* Haberler sunucuda derlenir. Derleme gecikmişse bunu açıkça söyler; uygulama eski haberi taze gibi göstermez. */
+  function guncelYazisi(uretildi, simdi) {
+    const yas = simdi - Date.parse(uretildi), dk = Math.round(yas / 60e3);
+    if (!(yas > 90 * 60e3)) return `Son güncelleme ${B.saat(uretildi)}. Açıkken kendini yeniler. `;
+    const kac = dk >= 120 ? `${Math.round(dk / 60)} saat` : `${dk} dakika`;
+    return `Haberler ${kac} önce derlendi (${B.saat(uretildi)}). Sunucudaki yenileme gecikmiş, yeni haber bekleniyor. `;
+  }
+
   function gundemKarti() {
     const g = durum.veri.gundem || {};
     const haber = haberListesi()[0], yazi = (g.yazilar || [])[0];
@@ -907,7 +915,7 @@
       el('h2', {}, sabah ? 'Sabah gündemi' : 'Gündem'),
       el('p', { class: 'alt-yazi' }, 'Ana kaynaklar: Aposto, Medyascope ve Bundle.'),
       /* Gündem açıkken kendini yeniler; veri sunucuda yarım saatte bir derlenir, burada o saat görünür. */
-      el('p', { class: 'alt-yazi guncel' }, durum.veri.uretildi ? `Son güncelleme ${B.saat(durum.veri.uretildi)}. Açıkken kendini yeniler. ` : '',
+      el('p', { class: 'alt-yazi guncel' }, durum.veri.uretildi ? guncelYazisi(durum.veri.uretildi, Date.now()) : '',
         el('button', { type: 'button', class: 'metin-dugme', onclick: () => { yukleYenile(false, 0); } }, 'Şimdi yenile')),
       g.ses ? el('div', { class: 'gundem-ses' },
         el('p', { class: 'alt-yazi' }, [B.gun(g.ses.tarih) === bugun ? 'Bugünün bölümü' : 'Son bölüm: ' + uzunGun(B.gun(g.ses.tarih)), g.ses.kaynak].join(' · ')),
