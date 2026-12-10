@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      zincir:
+        description: 'Zincir tarafından başlatıldıysa evet (deneme bildirimi gönderilmez)'
+        required: false
+        default: 'hayir'
   schedule:
     - cron: '17 2 * * *'      # İstanbul 05:17, sabah için erken tur (GitHub zamanlayıcısı geç kalabiliyor)
     - cron: '17 3 * * *'      # İstanbul 06:17
@@ -58,4 +63,4 @@ jobs:
         env:
           NTFY_KONU: ${{ secrets.NTFY_KONU }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-          BILDIRIM_MODU: ${{ github.event_name == 'workflow_dispatch' && 'deneme' || github.event.schedule == '47 4 * * *' && 'sabah' || github.event_name == 'schedule' && 'gundem' || '' }}
+          BILDIRIM_MODU: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.zincir == 'evet' && 'gundem' || github.event_name == 'workflow_dispatch' && 'deneme' || github.event.schedule == '47 4 * * *' && 'sabah' || github.event_name == 'schedule' && 'gundem' || '' }}
