@@ -1,8 +1,9 @@
 name: Yenileme zinciri
 
-# GitHub'ın zamanlayıcısı (cron) turları geciktirir ya da atlar. Bu iş, her turda 14 dakika bekleyip
-# hem veriyi yenileyen işi hem kendini yeniden başlatır; böylece İstanbul 05:00-23:00 arasında
-# yaklaşık 15 dakikada bir yenileme olur. Zincir koparsa saatlik zamanlayıcı yeniden başlatır.
+# GitHub'ın zamanlayıcısı (cron) turları geciktirir ya da atlar. Bu iş gün boyunca, gece dahil, yaklaşık
+# 15 dakikada bir veriyi yenileyen işi başlatır.
+# Kopmasın diye her tur, kendi bekleme süresi başlamadan önce bir sonraki turu sıraya koyar; tur bir
+# nedenle hata verse bile sıradaki başlar. Saatlik zamanlayıcı yalnızca ek güvencedir.
 # Gizli anahtar gerekmez: yalnızca bu depodaki işleri başlatan varsayılan GITHUB_TOKEN kullanılır.
 
 on:
@@ -14,7 +15,7 @@ permissions:
   actions: write
   contents: read
 
-# Aynı anda en fazla bir zincir çalışır; bekleyen yenisi eskisinin yerini alır.
+# Aynı anda en fazla bir tur çalışır, en fazla bir tur bekler; yeni gelen bekleyenin yerine geçer.
 concurrency:
   group: zincir
   cancel-in-progress: false
@@ -27,19 +28,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Sıradaki turu kuyruğa koy
+        run: gh workflow run zincir.yml --ref main
       - name: Veriyi yenile
-        run: |
-          s=$(TZ=Europe/Istanbul date +%-H)
-          if [ "$s" -ge 5 ] && [ "$s" -lt 23 ]; then
-            gh workflow run yayinla.yml --ref main -f zincir=evet
-          else
-            echo "Gece saati ($s): yenileme yok, zincir sabah zamanlayıcıyla yeniden başlar."
-          fi
+        run: gh workflow run yayinla.yml --ref main -f zincir=evet
       - name: Bekle
         run: sleep 840
-      - name: Zinciri sürdür
-        run: |
-          s=$(TZ=Europe/Istanbul date +%-H)
-          if [ "$s" -ge 5 ] && [ "$s" -lt 23 ]; then
-            gh workflow run zincir.yml --ref main
-          fi

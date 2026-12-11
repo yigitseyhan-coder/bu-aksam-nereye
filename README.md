@@ -281,7 +281,7 @@ Entracte günün her saatinde ve haftanın her gününde açılır. Metinler bun
 Cümleler `GUN_SOZU` tablosundadır; yeni bir gün ya da dilim eklemek için o tabloya satır eklemek yeter, `npm test` her gün ve dilim için bir cümle olduğunu denetler.
 
 ## Gündem kendini yeniler
-Gündem sekmesi açıkken 2 dakikada bir, diğer sekmelerde 5 dakikada bir veri kontrol edilir; sekmeye her girişte ve uygulama öne her geldiğinde de. Veri değişmişse ekran yeniden çizilir, yeni haberlerde "Yeni" rozeti çıkar. Haberlerin kendisi sunucuda yarım saatte bir derlendiği için "Son güncelleme" saati o derlemeyi gösterir. "Şimdi yenile" düğmesi beklemeden kontrol eder.
+Gündem sekmesi açıkken dakikada bir, diğer sekmelerde 5 dakikada bir veri kontrol edilir; sekmeye her girişte ve uygulama öne her geldiğinde de. Veri değişmişse ekran yeniden çizilir, yeni haberlerde "Yeni" rozeti çıkar. Haberlerin kendisi sunucuda yarım saatte bir derlendiği için "Son güncelleme" saati o derlemeyi gösterir. "Şimdi yenile" düğmesi beklemeden kontrol eder.
 
 ### Güncellemenin zamanlayıcısı güvenilir değil
 GitHub'ın `schedule` (cron) tetikleyicisi garanti vermez; yoğunlukta geciktirir ya da turu atlar, bu depoda da saatlerce tur çalışmadığı görüldü. Uygulama kendi tarafında veriyi sık kontrol eder, ama yenilenecek veri sunucuda derlenmemişse eski kalır. Gündemde veri 90 dakikadan eskiyse bu açıkça yazılır.
@@ -291,3 +291,6 @@ Garantili yenileme için GitHub dışından bir zamanlayıcı derlemeyi tetikler
 2. cron-job.org'da ücretsiz hesap aç, yeni bir iş oluştur: adres `https://api.github.com/repos/yigitseyhan-coder/bu-aksam-nereye/actions/workflows/yayinla.yml/dispatches`, yöntem POST, her 15 dakikada bir.
 3. Başlıklar: `Authorization: Bearer <jeton>`, `Accept: application/vnd.github+json`. İçerik: `{"ref":"main"}`.
 Jetonu koda, depoya ya da bu sohbete yazma; yalnızca zamanlayıcı hizmetinin kendi ayarında dursun. İş her 15 dakikada bir `yayinla.yml` işini başlatır; GitHub'ın kendi cron'u yedek olarak kalır.
+
+### Yenileme zinciri (`zincir.yml`)
+Gece dahil gün boyunca yaklaşık 15 dakikada bir veri yenilenir: `zincir.yml` her turda sıradaki turu kuyruğa koyar, `yayinla.yml` işini başlatır ve 14 dakika bekler. GitHub'ın cron'u yalnızca yedektir (saatlik; kopan zinciri yeniden başlatır). Gizli anahtar gerekmez. Zincir tamamen durursa Actions sekmesinden "Yenileme zinciri" işini elle çalıştırmak yeter. Telefon bildirimleri gece 23:00-08:00 arası yine gitmez; sabah özeti ve acil haber kuralları değişmedi.

@@ -47,7 +47,7 @@ export async function gonder(env, { kok = KOK } = {}) {
   const oku = async (d) => { try { return JSON.parse(await readFile(path.join(kok, d), 'utf8')); } catch { return null; } };
   let ayar = '';
   try { ayar = await readFile(path.join(kok, 'config.js'), 'utf8'); } catch { /* ad olmadan gönderilir */ }
-  const ad = ayar.match(/seda:\s*\{\s*ad:\s*'([^']*)'/)?.[1] || '';
+  const ad = ayar.match(/profil:\s*\{\s*ad:\s*'([^']*)'/)?.[1] || '';
   const ileti = bildirimHazirla({ mod, veri: await oku('data/events.json'), onceki: await oku('data/onceki.json'), ad, adres: env.SITE_URL });
   if (!ileti) return 'gönderilecek yok';
   try {

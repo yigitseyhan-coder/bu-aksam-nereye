@@ -1782,7 +1782,7 @@
     window.addEventListener('pageshow', (o) => { if (o.persisted) doneldi(); });
     window.addEventListener('focus', doneldi);
     /* Açık kalan uygulamada selam, gün evresi ve tarih dakikada bir kontrol edilir; veri en çok 5 dakikada bir (Gündem açıkken 2 dakikada bir) yenilenir. */
-    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true, (durum.sekme === 'gundem' ? 2 : 5) * 60e3); }, 60e3);
+    if (!ONIZLEME) setInterval(() => { if (!pencere.open) yukleYenile(true, durum.sekme === 'gundem' ? 55e3 : 5 * 60e3); }, 60e3);
   });
   /* Ekranın zamana bağlı kısmı: gün, selam (sabah/gün/akşam/gece) ve manzara evresi. Değişince ekran yeniden çizilir. */
   const zamanAnahtari = () => `${B.gun(Date.now())}|${B.selam(B.saat(Date.now()))}|${B.gunEvresi(Date.now())}`;
